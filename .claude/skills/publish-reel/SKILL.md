@@ -5,6 +5,8 @@ description: Use when the user wants to manually publish a specific day's finish
 
 # Publish a daily video to Instagram Reels (local, manual fallback)
 
+> **⚠️ 2026-11-29 起 publisher 暫停**：VPS 上的 Discord 審核 bot 已停，送審、排程、✅ 發布都不會有反應（恢復方式見 CLAUDE.md 的 Publisher 段）。暫停期間這個 skill 是 Reel 唯一的發布方式，不再只是 fallback；下文關於 VPS 影片、Discord 審核、publisher log 的檢查都不適用，也不用擔心 publisher 重複發。
+
 手動把 `marketing/outputs/daily_video/<date>/final.mp4` 用本機 IG token 發布為 IG Reels。
 完全在本機執行，不寫回 Supabase 的發布狀態。
 

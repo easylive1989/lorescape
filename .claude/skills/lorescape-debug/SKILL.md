@@ -5,6 +5,8 @@ description: Use when debugging the Lorescape daily-story pipeline — diagnosin
 
 # Lorescape Debug (production)
 
+> **⚠️ 2026-11-29 起 publisher 暫停**：VPS 上的 Discord 審核 bot 已停，送審、排程、✅ 發布都不會有反應（恢復方式見 CLAUDE.md 的 Publisher 段）。IG 沒發出去、排程沒觸發這類問題，先確認是不是暫停造成的；VPS 部署版本與 Discord 審核狀態的診斷暫時不適用，Supabase 同步表的檢查不受影響。
+
 > **回覆語言：除技術名詞外，一律用繁體中文回覆使用者。**
 
 Diagnose production state for the daily-story pipeline and sync tables by reading Supabase (PostgREST) + Discord (Bot REST) + GitHub Actions. **Strictly read-only.**

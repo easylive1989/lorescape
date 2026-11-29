@@ -9,7 +9,7 @@ Lorescape 是 AI 景點故事導覽 App：為使用者眼前的景點生成以 W
 |---|---|
 | `frontend/` | Flutter App（iOS + Android），產品本體 |
 | `backend/` | Python FastAPI 服務（只服務 App）：narration API（含訂閱 402 驗證）、訂閱 webhook 與 reconcile。Docker 部署於 VPS |
-| `publisher/` | Social publisher（Python）：daily story 產線、Discord 審核 bot、IG 發布。獨立 image 與 .env，Docker 部署於 VPS |
+| `publisher/` | Social publisher（Python）：daily story 產線、Discord 審核 bot、IG 發布。獨立 image 與 .env，Docker 部署於 VPS（**2026-11-29 起暫停**，見下方 Publisher 段） |
 | `landing/` | Next.js 雙語官網 lorescape.app，含 `/place/[slug]` SEO 景點頁 |
 | `story/` | 獨立 Flutter 專案：直式視覺小說引擎，播放 `writer/創作/龐貝/` 的龐貝景點包 8 篇。先跑 Flutter Web 驗證（部署於 story-lorescape.web.app），之後整包搬進 `frontend/lib/features/visual_novel/`。素材由 `tool/import_pack.py` 從 writer vault 匯入（產出的 WebP 不進版控，會重生）。出貨閘門 `gate.sh` 由本機 `deploy.sh` 與 GitHub Actions `deploy-story.yml`（手動觸發）共用，見 `story/README.md` |
 | `writer/` | Obsidian vault（**進版控**：劇本、製作規範、出圖腳本與美術定版原圖；只有 `_processed/` 快取與匯入產生的 WebP 被 ignore）。`製作規範/story_tool.py` 驗 `story.json` 結構與兩個語意 lint，判準見 `製作規範/劇本矛盾檢查規範.md`；`創作/<景點>/` 放各景點包的內容與素材 |
@@ -75,10 +75,15 @@ Lorescape 是 AI 景點故事導覽 App：為使用者眼前的景點生成以 W
 - 依賴用 uv 管理；測試 `uv run pytest`。
 - 部署：GitHub Actions `deploy-backend.yml`（手動觸發）→ VPS docker compose。
   其他 workflow：`ci.yml`、`deploy-app.yml`（App 上架）、`deploy-landing.yml`、
-  `deploy-publisher.yml`（`publisher/` 獨立部署，見下）、`deploy-story.yml`（視覺小說，手動觸發）。
+  `deploy-publisher.yml`（`publisher/` 獨立部署，見下；目前已停用）、`deploy-story.yml`（視覺小說，手動觸發）。
 
 ## Publisher（Python，社群發布）
 
+- **2026-11-29 起暫停**：暫時不需要自動發布。GitHub 上的 `Deploy Publisher`
+  workflow 已停用（恢復：`gh workflow enable "Deploy Publisher"`），VPS 上的
+  容器以 `docker compose stop` 停掉（恢復：在 `/opt/lorescape/publisher` 跑
+  `docker compose start`）。程式碼與 CI 測試照留。暫停期間 Discord 審核 bot
+  與排程 IG 發布都不運作；依賴它們的 skill 開頭有標註。
 - 程式在 `publisher/src/lorescape_publisher/`：daily_story（產線 + Discord
   審核貼文）、bot / bot_flows（常駐 Discord Gateway bot，四鈕審核與排程發
   布）、card / wander（IG 圖卡 / wander carousel 渲染）、reel_publisher（IG

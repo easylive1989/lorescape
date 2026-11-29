@@ -5,6 +5,8 @@ description: Use when the user wants to manually generate, review, regenerate, o
 
 # Lorescape Manual Daily Story
 
+> **⚠️ 2026-11-29 起 publisher 暫停**：VPS 上的 Discord 審核 bot 已停，送審、排程、✅ 發布都不會有反應（恢復方式見 CLAUDE.md 的 Publisher 段）。產生故事、寫入 Supabase、收集照片、渲染 Reel 仍照常可做；Discord 審核訊息就算貼出也不會被處理，IG 圖組與 Reel 不會自動發出。Reel 需要發布時改用 `publish-reel` 在本機發；`scripts/upload_reel_to_vps.sh` 這一步可以略過。
+
 ## Overview
 
 Interactive replacement for the paused daily-story cron. End to end:

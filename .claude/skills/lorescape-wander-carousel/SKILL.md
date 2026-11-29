@@ -13,6 +13,8 @@ description: Use when the user wants to publish a wander-style (dark
 
 # Wander 風格 IG Carousel
 
+> **⚠️ 2026-11-29 起 publisher 暫停**：VPS 上的 Discord 審核 bot 已停，送審、排程、✅ 發布都不會有反應（恢復方式見 CLAUDE.md 的 Publisher 段）。撰寫 beats、渲染與本機預覽仍可做，但送審後圖組不會發布到 IG。
+
 發布日的 carousel 改用 wander 風格（第三人稱人物敘事 + 暗色壓字）。
 送審後由發布 bot 在 Discord 貼按鈕，核准／排程／立即發布皆由操作者決定；
 當天預設風格 carousel 會被跳過。
