@@ -96,7 +96,7 @@ DEPLOYED_SHA=<sha-from-step-1>
 git log "$DEPLOYED_SHA..HEAD" --oneline -- backend/ publisher/ supabase/
 ```
 
-If a `feat(review)` / `feat(publisher)` commit is undeployed, the publisher behavior on VPS may differ from `master`. See Gotchas → "REVIEW/PUBLISH language depends on deployed commit". Note: since the 2026-07-11 split (`docs/adr/0004-split-social-publisher-from-backend.md`), the daily-story/bot/IG code lives under `publisher/` and deploys via its own `deploy-publisher.yml` workflow, independent of whatever `backend/`'s deploy workflow last shipped — check both if Step 1's `gh run list` is scoped to only one of them.
+If a `feat(review)` / `feat(publisher)` commit is undeployed, the publisher behavior on VPS may differ from `master`. See Gotchas → "REVIEW/PUBLISH language depends on deployed commit". Note: since the 2026-07-11 split (`docs/adr/0004-split-social-publisher-from-backend.md`), the daily-story/bot/IG code lives under `publisher/` and used to deploy via its own `deploy-publisher.yml` workflow (removed 2026-11-29 when the publisher was retired), independent of whatever `backend/`'s deploy workflow last shipped — check both if Step 1's `gh run list` is scoped to only one of them.
 
 ### Step 3 — Today's rows exist & are populated?
 

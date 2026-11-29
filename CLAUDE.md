@@ -75,15 +75,16 @@ Lorescape 是 AI 景點故事導覽 App：為使用者眼前的景點生成以 W
 - 依賴用 uv 管理；測試 `uv run pytest`。
 - 部署：GitHub Actions `deploy-backend.yml`（手動觸發）→ VPS docker compose。
   其他 workflow：`ci.yml`、`deploy-app.yml`（App 上架）、`deploy-landing.yml`、
-  `deploy-publisher.yml`（`publisher/` 獨立部署，見下；目前已停用）、`deploy-story.yml`（視覺小說，手動觸發）。
+  `deploy-story.yml`（視覺小說，手動觸發）。`publisher/` 已不部署（見下）。
 
 ## Publisher（Python，社群發布）
 
-- **2026-11-29 起暫停**：暫時不需要自動發布。GitHub 上的 `Deploy Publisher`
-  workflow 已停用（恢復：`gh workflow enable "Deploy Publisher"`），VPS 上的
-  容器以 `docker compose stop` 停掉（恢復：在 `/opt/lorescape/publisher` 跑
-  `docker compose start`）。程式碼與 CI 測試照留。暫停期間 Discord 審核 bot
-  與排程 IG 發布都不運作；依賴它們的 skill 開頭有標註。
+- **2026-11-29 起停用，不再部署**：不需要自動發布。`deploy-publisher.yml`
+  已從 repo 移除；VPS 上的容器與 `publisher_default` 網路已 `docker compose
+  down` 刪掉（`/opt/lorescape/publisher` 目錄與 `.env`、映像
+  `lorescape-publisher:latest` 仍留在 VPS）。程式碼與 CI 測試照留。Discord
+  審核 bot 與排程 IG 發布都不運作；依賴它們的 skill 開頭有標註。要恢復需從
+  git 歷史把 workflow 加回來（或在 VPS 上 `docker compose up -d --build`）。
 - 程式在 `publisher/src/lorescape_publisher/`：daily_story（產線 + Discord
   審核貼文）、bot / bot_flows（常駐 Discord Gateway bot，四鈕審核與排程發
   布）、card / wander（IG 圖卡 / wander carousel 渲染）、reel_publisher（IG
@@ -92,8 +93,8 @@ Lorescape 是 AI 景點故事導覽 App：為使用者眼前的景點生成以 W
   分時接受分岔，換完全解耦），改動需人工同步兩邊，細節見
   `docs/adr/0004-split-social-publisher-from-backend.md`。
 - 依賴用 uv 管理；測試 `uv run pytest`。
-- 部署：GitHub Actions `deploy-publisher.yml`（手動觸發）→ VPS docker
-  compose。VPS 一次性遷移步驟見 ADR 0004。
+- 部署：已停用（原本是 GitHub Actions `deploy-publisher.yml` → VPS docker
+  compose，VPS 一次性遷移步驟見 ADR 0004）。
 
 ## 外部服務
 
