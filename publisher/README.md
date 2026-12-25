@@ -85,8 +85,10 @@ not `backend`.
 ## Deploying to a VPS
 
 Independent Docker Compose project, independent image (`lorescape-publisher`),
-independent from `backend/`'s compose project. Deployed via GitHub Actions
-`deploy-publisher.yml` (`workflow_dispatch`).
+independent from `backend/`'s compose project. Formerly deployed via GitHub
+Actions `deploy-publisher.yml` (`workflow_dispatch`); **the publisher was
+retired on 2026-11-29 and that workflow was removed** — restore it from git
+history if the publisher is ever brought back.
 
 **First-time VPS migration is manual** — see
 `docs/adr/0004-split-social-publisher-from-backend.md` for the full

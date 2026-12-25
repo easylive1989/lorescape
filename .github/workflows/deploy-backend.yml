@@ -1,6 +1,6 @@
 name: Deploy Backend
 
-# 只部署 backend api + 推 Supabase migration。publisher bot 走獨立的 deploy-publisher.yml。
+# 只部署 backend api + 推 Supabase migration。publisher bot 已停用、不再部署（2026-11-29）。
 # 手動觸發（App 部署走獨立的 deploy-app.yml）。
 #
 # 第一次部署仍需手動到 VPS：建立 /opt/lorescape/backend、放進填好 secrets 的
@@ -74,7 +74,6 @@ jobs:
 
       # code 由 deploy 推上去，VPS 不再自己 git fetch：VPS 的 remote 是匿名
       # HTTPS，repo 於 2026-08-07 轉為 private 後就再也拉不動（deploy 全掛）。
-      # 與 deploy-publisher.yml 同一做法。
       - name: Sync backend source to VPS
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
