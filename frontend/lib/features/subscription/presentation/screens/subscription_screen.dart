@@ -1,546 +1,337 @@
-import 'package:context_app/app/config/legal_urls.dart';
-import 'package:context_app/features/auth/domain/services/auth_service.dart';
+import 'package:context_app/app/config/lorescape_tokens.dart';
+import 'package:context_app/app/config/theme_config.dart';
 import 'package:context_app/features/auth/providers.dart';
 import 'package:context_app/features/subscription/domain/models/subscription_plan.dart';
-import 'package:context_app/features/subscription/presentation/widgets/paywall_palette.dart';
-import 'package:context_app/features/subscription/presentation/widgets/subscription_plan_card.dart';
 import 'package:context_app/features/subscription/providers.dart';
 import 'package:context_app/shared/widgets/adaptive/adaptive_widgets.dart';
+import 'package:context_app/shared/widgets/lorescape/lorescape_widgets.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:logging/logging.dart';
 import 'package:url_launcher/url_launcher.dart' as url_launcher;
 
 typedef UrlLauncher = Future<bool> Function(Uri uri);
 
-/// Midnight Kyoto paywall screen. Multi-plan: Weekly / Monthly / Yearly.
+final _log = Logger('SubscriptionScreen');
+
+/// 故事方案。買成或恢復成功時以 true 離開。
 class SubscriptionScreen extends ConsumerStatefulWidget {
   const SubscriptionScreen({super.key, UrlLauncher? launchUrl})
-    : _launchUrl = launchUrl;
+    : _launchUrl = launchUrl ?? url_launcher.launchUrl;
 
-  final UrlLauncher? _launchUrl;
+  final UrlLauncher _launchUrl;
 
   @override
   ConsumerState<SubscriptionScreen> createState() => _SubscriptionScreenState();
 }
 
 class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
-  bool _isPurchasing = false;
-  bool _isLoadingPlans = true;
-  List<SubscriptionPlan> _plans = const [];
-  SubscriptionPeriod? _selectedPeriod;
-  String? _plansError;
-  bool _showHeadline = false;
-  bool _showSubheadline = false;
-  bool _showPlanCards = false;
+  bool _isBusy = false;
 
-  static Future<bool> _defaultLaunchUrl(Uri uri) {
-    return url_launcher.launchUrl(
-      uri,
-      mode: url_launcher.LaunchMode.externalApplication,
-    );
-  }
-
-  UrlLauncher get _launchUrl => widget._launchUrl ?? _defaultLaunchUrl;
+  /// 可以買的方案，年、月、週；還在讀時為 null，讀不到為空。
+  List<SubscriptionPlan>? _plans;
+  SubscriptionPeriod? _selected;
 
   @override
   void initState() {
     super.initState();
     _loadPlans();
-    _scheduleEntryAnimation();
-  }
-
-  Future<void> _scheduleEntryAnimation() async {
-    await Future<void>.delayed(Duration.zero);
-    if (!mounted) return;
-    setState(() => _showHeadline = true);
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    if (!mounted) return;
-    setState(() => _showSubheadline = true);
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    if (!mounted) return;
-    setState(() => _showPlanCards = true);
-  }
-
-  Widget _entry({required bool visible, required Widget child}) {
-    return AnimatedSlide(
-      offset: visible ? Offset.zero : const Offset(0, 0.04),
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeOutCubic,
-      child: AnimatedOpacity(
-        opacity: visible ? 1.0 : 0.0,
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeOutCubic,
-        child: child,
-      ),
-    );
   }
 
   Future<void> _loadPlans() async {
+    setState(() => _plans = null);
+    var plans = const <SubscriptionPlan>[];
+    try {
+      plans = await ref.read(subscriptionServiceProvider).getAvailablePlans();
+    } catch (e, stack) {
+      _log.warning('Could not load plans', e, stack);
+    }
+    if (!mounted) return;
     setState(() {
-      _isLoadingPlans = true;
-      _plansError = null;
+      _plans = [...plans]
+        ..sort((a, b) => b.period.index.compareTo(a.period.index));
+      _selected = _plans!.firstOrNull?.period;
     });
-    try {
-      final plans = await ref
-          .read(subscriptionServiceProvider)
-          .getAvailablePlans();
-      if (!mounted) return;
-      if (plans.isEmpty) {
-        setState(() {
-          _plansError = 'subscription.plan_load_failed'.tr();
-          _isLoadingPlans = false;
-        });
-        return;
-      }
-      setState(() {
-        _plans = plans;
-        _selectedPeriod =
-            plans.any((p) => p.period == SubscriptionPeriod.yearly)
-            ? SubscriptionPeriod.yearly
-            : plans.first.period;
-        _isLoadingPlans = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _plansError = 'subscription.plan_load_failed'.tr();
-        _isLoadingPlans = false;
-      });
-    }
   }
 
-  Future<void> _purchase() async {
-    final period = _selectedPeriod;
-    if (period == null) return;
+  void _showMessage(String key) => ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(key.tr())));
 
-    // Approach A: a purchase must be attributed to a permanent account so the
-    // backend (keyed by user id) keeps the entitlement across future sign-ins
-    // and devices. Anonymous users sign in first.
-    final user = ref.read(currentUserProvider);
-    if (user == null || user.isAnonymous) {
-      final signedIn = await _promptSignIn();
-      if (!signedIn) return;
-    }
-
-    setState(() => _isPurchasing = true);
+  Future<void> _run(String errorKey, Future<void> Function() action) async {
+    setState(() => _isBusy = true);
     try {
-      final service = ref.read(subscriptionServiceProvider);
-      final result = await service.purchase(period);
-      if (result != null && result.isPremium && mounted) {
-        Navigator.of(context).pop(true);
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${'common.error_prefix'.tr()}: $e'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
-        await _loadPlans();
-      }
+      await action();
+    } catch (e, stack) {
+      _log.warning('Subscription action failed', e, stack);
+      if (mounted) _showMessage(errorKey);
     } finally {
-      if (mounted) setState(() => _isPurchasing = false);
+      if (mounted) setState(() => _isBusy = false);
     }
   }
 
-  /// Prompts the user to sign in with Google or Apple before purchasing.
-  ///
-  /// Returns true once a permanent account is signed in (and RevenueCat is
-  /// re-identified to it), or false if the user dismisses or cancels.
-  Future<bool> _promptSignIn() async {
-    final provider = await showAdaptiveModalBottomSheet<_SignInProvider>(
-      context: context,
-      builder: (_) => const _SignInPrompt(),
-    );
-    if (provider == null || !mounted) return false;
-
-    try {
-      final authService = ref.read(authServiceProvider);
-      final user = switch (provider) {
-        _SignInProvider.google => await authService.signInWithGoogle(),
-        _SignInProvider.apple => await authService.signInWithApple(),
-      };
-      // Identify RevenueCat with the permanent account before the purchase so
-      // the purchase event's app_user_id matches this backend user.
-      await ref.read(subscriptionServiceProvider).logIn(user.id);
-      return true;
-    } on AuthCancelledException {
-      return false;
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('settings.sign_in_failed'.tr())));
-      }
-      return false;
-    }
-  }
-
-  Future<void> _restore() async {
-    setState(() => _isPurchasing = true);
-    try {
-      final service = ref.read(subscriptionServiceProvider);
-      final result = await service.restorePurchases();
-      if (mounted) {
-        if (result.isPremium) {
-          Navigator.of(context).pop(true);
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('subscription.no_purchases_found'.tr())),
-          );
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${'common.error_prefix'.tr()}: $e'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isPurchasing = false);
-    }
-  }
-
-  Future<void> _openUrl(Uri uri) async {
-    final opened = await _launchUrl(uri);
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('${'common.error_prefix'.tr()}: $uri'),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
+  Future<void> _purchase(SubscriptionPeriod period) async {
+    final service = ref.read(subscriptionServiceProvider);
+    if (ref.read(signedInUserProvider) == null) {
+      // 購買要掛在正式帳號上，換手機或重裝後才找得回來。
+      final user = await showSignInPanel(
+        context,
+        message: 'subscription.sign_in_first'.tr(),
       );
+      if (user == null || !mounted) return;
+      // 買之前就要認得這個帳號，購買事件才會記到同一個人身上。
+      await _run('subscription.purchase_failed', () async {
+        await service.logIn(user.id);
+        await _completePurchase(period);
+      });
+      return;
+    }
+    await _run('subscription.purchase_failed', () => _completePurchase(period));
+  }
+
+  Future<void> _completePurchase(SubscriptionPeriod period) async {
+    final result = await ref.read(subscriptionServiceProvider).purchase(period);
+    if (result != null && result.isPremium && mounted) {
+      Navigator.of(context).pop(true);
     }
   }
 
-  String _planLabelKey(SubscriptionPeriod period) => switch (period) {
-    SubscriptionPeriod.weekly => 'subscription.plan_weekly',
-    SubscriptionPeriod.monthly => 'subscription.plan_monthly',
-    SubscriptionPeriod.yearly => 'subscription.plan_yearly',
-  };
-
-  String _periodLabelKey(SubscriptionPeriod period) => switch (period) {
-    SubscriptionPeriod.weekly => 'subscription.period_weekly',
-    SubscriptionPeriod.monthly => 'subscription.period_monthly',
-    SubscriptionPeriod.yearly => 'subscription.period_yearly',
-  };
-
-  String _subscribeLabel(SubscriptionPeriod? period) => switch (period) {
-    SubscriptionPeriod.weekly => 'subscription.subscribe_weekly'.tr(),
-    SubscriptionPeriod.monthly => 'subscription.subscribe_monthly'.tr(),
-    SubscriptionPeriod.yearly => 'subscription.subscribe_yearly'.tr(),
-    null => 'subscription.subscribe_yearly'.tr(),
-  };
-
-  SubscriptionPlanCardState _cardState(SubscriptionPlan plan) {
-    return SubscriptionPlanCardState.ready(
-      planLabel: _planLabelKey(plan.period).tr(),
-      priceString: plan.priceString,
-      periodLabel: _periodLabelKey(plan.period).tr(),
-      bullets: [
-        'subscription.benefit_unlimited'.tr(),
-        'subscription.benefit_route'.tr(),
-      ],
-      autoRenewNotice: 'subscription.auto_renew_notice'.tr(),
-      selected: plan.period == _selectedPeriod,
-      isBestValue: plan.isBestValue,
-      freeTrialLabel: plan.freeTrialDays != null
-          ? 'subscription.free_trial_days'.tr(
-              namedArgs: {'days': '${plan.freeTrialDays}'},
-            )
-          : null,
-      onTap: _isPurchasing
-          ? null
-          : () => setState(() => _selectedPeriod = plan.period),
-    );
-  }
-
-  Widget _plansSection() {
-    if (_isLoadingPlans) {
-      return const Column(
-        children: [
-          SubscriptionPlanCard(state: SubscriptionPlanCardState.loading()),
-          SizedBox(height: 12),
-          SubscriptionPlanCard(state: SubscriptionPlanCardState.loading()),
-          SizedBox(height: 12),
-          SubscriptionPlanCard(state: SubscriptionPlanCardState.loading()),
-        ],
-      );
-    }
-    final err = _plansError;
-    if (err != null) {
-      return SubscriptionPlanCard(
-        state: SubscriptionPlanCardState.error(message: err),
-        onRetry: _loadPlans,
-      );
-    }
-    return IgnorePointer(
-      ignoring: _isPurchasing,
-      child: Column(
-        children: [
-          for (var i = 0; i < _plans.length; i++) ...[
-            if (i > 0) const SizedBox(height: 12),
-            SubscriptionPlanCard(state: _cardState(_plans[i])),
-          ],
-        ],
-      ),
-    );
-  }
+  Future<void> _restore() => _run('subscription.purchase_failed', () async {
+    final result = await ref
+        .read(subscriptionServiceProvider)
+        .restorePurchases();
+    if (!mounted) return;
+    result.isPremium
+        ? Navigator.of(context).pop(true)
+        : _showMessage('subscription.no_purchases_found');
+  });
 
   @override
   Widget build(BuildContext context) {
-    final palette = PaywallPalette.of(context);
-    return Scaffold(
-      backgroundColor: palette.inkBg,
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(0, -1.05),
-            radius: 1.2,
-            colors: [palette.inkBgLift, palette.inkBg],
-            stops: const [0, 0.72],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: AdaptiveIconButton(
-                    icon: Icon(Icons.close, color: palette.onDark),
-                    onPressed: () => Navigator.of(context).pop(),
+    final tokens = context.tokens;
+    final plans = _plans;
+    final selected = _selected;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: statusBarStyleOf(context),
+      child: Scaffold(
+        body: Stack(
+          children: [
+            ListView(
+              padding: const EdgeInsets.only(bottom: 16),
+              children: [
+                PhotoHero(
+                  image: Image.asset(
+                    'assets/images/subscription/stories.jpg',
+                    fit: BoxFit.cover,
+                    excludeFromSemantics: true,
+                  ),
+                  height: 300,
+                  child: PageTitle(
+                    'subscription.hero_title'.tr(),
+                    fontSize: 32,
+                    color: Colors.white,
                   ),
                 ),
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: 8),
-                      _PremiumIcon(color: palette.clay),
-                      const SizedBox(height: 20),
-                      _entry(
-                        visible: _showHeadline,
-                        child: Text(
-                          'subscription.hero_title'.tr(),
-                          style: GoogleFonts.notoSerifTc(
-                            fontSize: 32,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.5,
-                            color: palette.onDark,
-                            height: 1.2,
-                          ),
-                          textAlign: TextAlign.center,
+                      Text(
+                        'subscription.hero_body'.tr(),
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 1.7,
+                          color: tokens.ink,
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      _entry(
-                        visible: _showSubheadline,
-                        child: Text(
-                          'subscription.hero_subtitle'.tr(),
-                          style: TextStyle(
-                            fontSize: 15,
-                            height: 1.55,
-                            color: palette.onDark2,
+                      const SizedBox(height: 16),
+                      if (plans == null)
+                        const Padding(
+                          padding: EdgeInsets.all(40),
+                          child: Center(child: AdaptiveProgressIndicator()),
+                        )
+                      else if (plans.isEmpty)
+                        _LoadFailed(onRetry: _loadPlans)
+                      else
+                        for (final plan in plans)
+                          _PlanRow(
+                            plan: plan,
+                            isSelected: plan.period == selected,
+                            onTap: _isBusy
+                                ? null
+                                : () => setState(() => _selected = plan.period),
                           ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                      const SizedBox(height: 28),
-                      _entry(visible: _showPlanCards, child: _plansSection()),
-                      const SizedBox(height: 20),
-                      _SubscribeButton(
-                        isLoading: _isPurchasing,
-                        label: _subscribeLabel(_selectedPeriod),
-                        palette: palette,
-                        onPressed:
-                            _isPurchasing ||
-                                _plans.isEmpty ||
-                                _selectedPeriod == null
-                            ? null
-                            : _purchase,
-                      ),
                       const SizedBox(height: 4),
-                      AdaptiveButton(
-                        style: AdaptiveButtonStyle.text,
-                        foregroundColor: palette.onDark2,
-                        onPressed: _isPurchasing ? null : _restore,
-                        child: Text(
-                          'subscription.restore'.tr(),
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: palette.onDark2,
-                          ),
-                        ),
+                      Text(
+                        'subscription.auto_renew_notice'.tr(),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 13, color: tokens.ink2),
                       ),
-                      const SizedBox(height: 8),
-                      _LegalFooter(onOpen: _openUrl, palette: palette),
+                      LegalLinks(onOpen: widget._launchUrl),
                     ],
                   ),
                 ),
+              ],
+            ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: TopButtons(
+                leading: const BackRoundButton(onPhoto: true, isClose: true),
+                actions: [
+                  RoundButton(
+                    icon: Icons.history,
+                    label: 'subscription.restore'.tr(),
+                    tooltip: 'subscription.restore'.tr(),
+                    onPhoto: true,
+                    onPressed: _isBusy ? null : _restore,
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
+        bottomNavigationBar: BottomActions([
+          BigButton(
+            label: selected == null
+                ? 'subscription.subscribe'.tr()
+                : 'subscription.subscribe_${selected.name}'.tr(),
+            isBusy: _isBusy,
+            onPressed: selected == null ? null : () => _purchase(selected),
+          ),
+          BigButton(
+            label: 'subscription.stay_free'.tr(),
+            kind: BigButtonKind.text,
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+        ]),
       ),
     );
   }
 }
 
-class _PremiumIcon extends StatelessWidget {
-  const _PremiumIcon({required this.color});
+class _LoadFailed extends StatelessWidget {
+  const _LoadFailed({required this.onRetry});
 
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Icon(Icons.diamond_outlined, size: 92, color: color);
-  }
-}
-
-class _SubscribeButton extends StatelessWidget {
-  const _SubscribeButton({
-    required this.isLoading,
-    required this.onPressed,
-    required this.label,
-    required this.palette,
-  });
-
-  final bool isLoading;
-  final VoidCallback? onPressed;
-  final String label;
-  final PaywallPalette palette;
+  final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 56,
-      child: FilledButton.icon(
-        onPressed: onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: palette.clay,
-          foregroundColor: palette.onClay,
-          disabledBackgroundColor: palette.clay.withValues(alpha: 0.4),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(palette.rLg),
-          ),
-          textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-        ),
-        icon: isLoading
-            ? const SizedBox.shrink()
-            : const Icon(Icons.lock_outline, size: 18),
-        label: isLoading
-            ? SizedBox(
-                width: 22,
-                height: 22,
-                child: AdaptiveProgressIndicator(
-                  strokeWidth: 2,
-                  color: palette.onClay,
-                ),
-              )
-            : Text(label),
-      ),
-    );
-  }
-}
-
-class _LegalFooter extends StatelessWidget {
-  const _LegalFooter({required this.onOpen, required this.palette});
-
-  final Future<void> Function(Uri) onOpen;
-  final PaywallPalette palette;
-
-  @override
-  Widget build(BuildContext context) {
-    final muted = palette.onDark3;
-    final linkStyle = TextStyle(
-      fontSize: 12,
-      color: muted,
-      decoration: TextDecoration.underline,
-    );
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 16),
+    child: Column(
       children: [
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => onOpen(Uri.parse(LegalUrls.termsOfUse)),
-          child: Text('subscription.terms'.tr(), style: linkStyle),
+        Text(
+          'subscription.plan_load_failed'.tr(),
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyLarge,
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Text('·', style: TextStyle(fontSize: 12, color: muted)),
-        ),
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => onOpen(Uri.parse(LegalUrls.privacyPolicy)),
-          child: Text('subscription.privacy'.tr(), style: linkStyle),
+        const SizedBox(height: 12),
+        RoundButton(
+          icon: Icons.refresh,
+          label: 'visit.retry'.tr(),
+          tooltip: 'visit.retry'.tr(),
+          onPressed: onRetry,
         ),
       ],
-    );
-  }
+    ),
+  );
 }
 
-/// The identity provider chosen in the [_SignInPrompt].
-enum _SignInProvider { google, apple }
+class _PlanRow extends StatelessWidget {
+  const _PlanRow({
+    required this.plan,
+    required this.isSelected,
+    required this.onTap,
+  });
 
-/// Bottom sheet asking the user to sign in (Google or Apple) before they can
-/// purchase. Pops with the chosen [_SignInProvider], or null when dismissed.
-class _SignInPrompt extends StatelessWidget {
-  const _SignInPrompt();
+  final SubscriptionPlan plan;
+  final bool isSelected;
+  final VoidCallback? onTap;
+
+  String? get _note {
+    if (plan.freeTrialDays case final days?) {
+      return 'subscription.free_trial_days'.tr(namedArgs: {'days': '$days'});
+    }
+    if (plan.isBestValue) return 'subscription.badge_best_value'.tr();
+    return plan.period == SubscriptionPeriod.weekly
+        ? 'subscription.weekly_note'.tr()
+        : null;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
+    final note = _note;
     return Padding(
-      padding: EdgeInsets.only(
-        left: 24,
-        right: 24,
-        top: 24,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 32,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'subscription.login_required'.tr(),
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
+      padding: const EdgeInsets.only(bottom: 10),
+      child: MergeSemantics(
+        child: Semantics(
+          button: true,
+          selected: isSelected,
+          child: Material(
+            color: isSelected ? tokens.clayTint : tokens.paperRaised,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(tokens.rLg),
+              side: BorderSide(
+                color: isSelected ? tokens.clay : tokens.line,
+                width: 2,
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 66),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: Row(
+                  children: [
+                    CheckMark(isSelected),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'subscription.plan_${plan.period.name}'.tr(),
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: tokens.ink,
+                            ),
+                          ),
+                          if (note != null)
+                            Text(
+                              note,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: tokens.ink2,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      plan.priceString,
+                      style: numeralStyle(
+                        fontSize: 20,
+                        color: tokens.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 24),
-          AdaptiveButton(
-            expanded: true,
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () => Navigator.of(context).pop(_SignInProvider.google),
-            child: Text('settings.sign_in_google'.tr()),
-          ),
-          const SizedBox(height: 12),
-          AdaptiveButton(
-            expanded: true,
-            style: AdaptiveButtonStyle.outlined,
-            icon: const Icon(Icons.apple),
-            onPressed: () => Navigator.of(context).pop(_SignInProvider.apple),
-            child: Text('settings.sign_in_apple'.tr()),
-          ),
-          const SizedBox(height: 12),
-          AdaptiveButton(
-            style: AdaptiveButtonStyle.text,
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text('settings.cancel'.tr()),
-          ),
-        ],
+        ),
       ),
     );
   }

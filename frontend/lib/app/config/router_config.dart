@@ -1,27 +1,30 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:context_app/features/analytics/providers.dart';
 import 'package:context_app/features/explore/domain/models/place.dart';
 import 'package:context_app/features/explore/presentation/screens/explore_screen.dart';
-import 'package:context_app/features/journey/presentation/screens/journey_screen.dart';
+import 'package:context_app/features/explore/presentation/screens/story_search_screen.dart';
 import 'package:context_app/features/narration/presentation/screens/select_story_hook_screen.dart';
 import 'package:context_app/features/narration/presentation/screens/narration_screen.dart';
 import 'package:context_app/features/narration/domain/models/narration_content.dart';
 import 'package:context_app/features/onboarding/presentation/controllers/onboarding_controller.dart';
 import 'package:context_app/features/onboarding/presentation/screens/onboarding_welcome_screen.dart';
+import 'package:context_app/features/onboarding/presentation/screens/permissions_screen.dart';
+import 'package:context_app/features/settings/presentation/screens/about_screen.dart';
+import 'package:context_app/features/settings/presentation/screens/account_screen.dart';
 import 'package:context_app/features/settings/presentation/screens/settings_screen.dart';
 import 'package:context_app/features/splash/presentation/splash_screen.dart';
 import 'package:context_app/features/subscription/presentation/screens/subscription_screen.dart';
-import 'package:context_app/features/trip/presentation/screens/trip_detail_screen.dart';
-import 'package:context_app/features/trip/presentation/screens/trip_edit_screen.dart';
-import 'package:context_app/features/trip/presentation/screens/trip_list_screen.dart';
+import 'package:context_app/features/visit/domain/services/photo_gallery.dart';
+import 'package:context_app/features/visit/presentation/review.dart';
+import 'package:context_app/features/visit/presentation/screens/footprints_screen.dart';
 import 'package:context_app/features/visit/presentation/screens/home_screen.dart';
+import 'package:context_app/features/visit/presentation/screens/import_photos_screen.dart';
 import 'package:context_app/features/visit/presentation/screens/place_picker_screen.dart';
 import 'package:context_app/features/visit/presentation/screens/record_screen.dart';
 import 'package:context_app/features/visit/presentation/screens/trip_record_screen.dart';
+import 'package:context_app/features/visit/presentation/screens/unsorted_screen.dart';
 import 'package:context_app/features/visit/presentation/screens/visit_screen.dart';
 import 'package:context_app/shared/widgets/redirect_to_home.dart';
 
@@ -36,7 +39,7 @@ class RouterConfig {
       observers: ref.read(routeObserversProvider),
       refreshListenable: _OnboardingListenable(ref),
       redirect: (context, state) {
-        // Send first-run users through the welcome carousel. Other flows
+        // Send first-run users through the welcome screen. Other flows
         // (deep links via `/player`, etc.) are left untouched
         // so that an authenticated returning user is never interrupted.
         final onboarding = ref.read(onboardingControllerProvider);
@@ -48,7 +51,7 @@ class RouterConfig {
           ref.read(onboardingControllerProvider.notifier).ensureLoaded();
           return null;
         }
-        final atOnboarding = state.matchedLocation == '/onboarding';
+        final atOnboarding = state.matchedLocation.startsWith('/onboarding');
         if (!onboarding.welcomeDone &&
             !atOnboarding &&
             state.matchedLocation == '/') {
@@ -89,21 +92,38 @@ class RouterConfig {
               PlacePickerScreen(args: state.extra as PlacePickerArgs),
         ),
         GoRoute(
+          path: '/import',
+          name: 'import_photos',
+          redirect: (context, state) =>
+              state.extra is List<GalleryPhoto> ? null : '/',
+          builder: (context, state) =>
+              ImportPhotosScreen(photos: state.extra as List<GalleryPhoto>),
+        ),
+        GoRoute(
           path: '/visit/:id',
           name: 'visit',
-          builder: (context, state) =>
-              VisitScreen(visitId: state.pathParameters['id']!),
+          builder: (context, state) {
+            final extra = state.extra;
+            return VisitScreen(
+              visitId: state.pathParameters['id']!,
+              review: extra is ReviewProgress ? extra : null,
+            );
+          },
         ),
         GoRoute(
           path: '/explore',
           name: 'explore',
-          builder: (context, state) =>
-              ExploreScreen(initialQuery: state.uri.queryParameters['q']),
+          builder: (context, state) => const ExploreScreen(),
+        ),
+        GoRoute(
+          path: '/explore/search',
+          name: 'story_search',
+          builder: (context, state) => const StorySearchScreen(),
         ),
         GoRoute(
           path: '/journey',
           name: 'journey',
-          builder: (context, state) => const JourneyScreen(),
+          builder: (context, state) => const FootprintsScreen(),
         ),
         GoRoute(
           path: '/settings',
@@ -111,35 +131,33 @@ class RouterConfig {
           builder: (context, state) => const SettingsScreen(),
         ),
         GoRoute(
+          path: '/settings/account',
+          name: 'account',
+          builder: (context, state) => const AccountScreen(),
+        ),
+        GoRoute(
+          path: '/settings/about',
+          name: 'about',
+          builder: (context, state) => const AboutScreen(),
+        ),
+        GoRoute(
           path: '/onboarding',
           name: 'onboarding',
           builder: (context, state) => const OnboardingWelcomeScreen(),
         ),
         GoRoute(
+          path: '/onboarding/permissions',
+          name: 'onboarding_permissions',
+          builder: (context, state) => const PermissionsScreen(),
+        ),
+        GoRoute(
           path: '/config',
           name: 'config',
-          redirect: (context, state) {
-            final extra = state.extra;
-            if (extra == null) return '/';
-            if (extra is! Place && extra is! Map<String, dynamic>) return '/';
-            if (extra is Map<String, dynamic> && extra['place'] is! Place) {
-              return '/';
-            }
-            return null;
-          },
+          redirect: (context, state) => state.extra is Place ? null : '/',
           builder: (context, state) {
-            final extra = state.extra;
-            if (extra is Place) {
-              return SelectStoryHookScreen(place: extra);
-            }
-            final mapExtra = extra as Map<String, dynamic>;
-            final place = mapExtra['place'] as Place;
-            final capturedImageBytes =
-                mapExtra['capturedImageBytes'] as Uint8List?;
-            return SelectStoryHookScreen(
-              place: place,
-              capturedImageBytes: capturedImageBytes,
-            );
+            final place = state.extra as Place;
+            // 換一個地點就是全新的一頁，不能沿用上一個的選擇。
+            return SelectStoryHookScreen(key: ValueKey(place.id), place: place);
           },
         ),
         GoRoute(
@@ -173,46 +191,15 @@ class RouterConfig {
           builder: (context, state) => const SubscriptionScreen(),
         ),
         GoRoute(
-          path: '/trips',
-          name: 'trips',
-          builder: (context, state) => const TripListScreen(),
-        ),
-        GoRoute(
-          path: '/trip/edit',
-          name: 'trip_create',
-          builder: (context, state) => const TripEditScreen(),
-        ),
-        GoRoute(
-          path: '/trip/edit/:id',
-          name: 'trip_edit',
-          builder: (context, state) {
-            final id = state.pathParameters['id']!;
-            return TripEditScreen(tripId: id);
-          },
-        ),
-        GoRoute(
-          path: '/trip/uncategorized',
-          name: 'trip_uncategorized',
-          builder: (context, state) => const TripRecordScreen(),
-        ),
-        GoRoute(
-          path: '/trip/uncategorized/stories',
-          name: 'trip_uncategorized_stories',
-          builder: (context, state) => const TripDetailScreen(),
+          path: '/unsorted',
+          name: 'unsorted',
+          builder: (context, state) => const UnsortedScreen(),
         ),
         GoRoute(
           path: '/trip/:id',
           name: 'trip_detail',
-          builder: (context, state) {
-            final id = state.pathParameters['id']!;
-            return TripRecordScreen(tripId: id);
-          },
-        ),
-        GoRoute(
-          path: '/trip/:id/stories',
-          name: 'trip_stories',
           builder: (context, state) =>
-              TripDetailScreen(tripId: state.pathParameters['id']!),
+              TripRecordScreen(tripId: state.pathParameters['id']!),
         ),
       ],
       // A URL that matches no route (e.g. a malformed deep link like

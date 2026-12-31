@@ -8,10 +8,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// 紀錄裡的一張照片，填滿給定的空間。
 class VisitPhotoImage extends ConsumerStatefulWidget {
-  const VisitPhotoImage(this.photo, {super.key, this.fit = BoxFit.cover});
+  const VisitPhotoImage(
+    this.photo, {
+    super.key,
+    this.fit = BoxFit.cover,
+    this.placeholderColor,
+  });
 
   final VisitPhoto photo;
   final BoxFit fit;
+
+  /// 檔案還沒讀到、或讀不到時的底色；預設跟著主題。
+  final Color? placeholderColor;
 
   @override
   ConsumerState<VisitPhotoImage> createState() => _VisitPhotoImageState();
@@ -37,7 +45,7 @@ class _VisitPhotoImageState extends ConsumerState<VisitPhotoImage> {
         .valueOrNull;
     final file = _file = found ?? _file;
     final placeholder = ColoredBox(
-      color: context.tokens.paperSunk,
+      color: widget.placeholderColor ?? context.tokens.paperSunk,
       child: const SizedBox.expand(),
     );
     if (file == null) return placeholder;

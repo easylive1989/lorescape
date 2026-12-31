@@ -44,9 +44,8 @@ class Visit extends Equatable {
   List<VisitPhoto> get keptPhotos =>
       photos.where((photo) => photo.kept).toList();
 
-  /// 自動挑選有拿掉照片、而使用者還沒看過：值得提醒一聲。
-  bool get needsPhotoReview =>
-      !photosReviewed && photos.any((photo) => !photo.kept);
+  /// 有照片，而使用者還沒看過挑選的結果：旅程結束後要整理的就是這些。
+  bool get needsPhotoReview => !photosReviewed && photos.isNotEmpty;
 
   /// 故事頁需要的 [Place]；沒有可靠來源時為 null。
   Place? toPlace() {
@@ -112,8 +111,10 @@ class Visit extends Equatable {
     String? note,
     List<VisitPhoto>? photos,
     bool? photosReviewed,
+    DateTime? visitedAt,
   }) => _copy(
     tripId: tripId,
+    visitedAt: visitedAt,
     note: note,
     photos: photos,
     photosReviewed: photosReviewed,
@@ -125,6 +126,7 @@ class Visit extends Equatable {
     List<VisitPhoto>? photos,
     bool? photosReviewed,
     DateTime? updatedAt,
+    DateTime? visitedAt,
   }) => Visit(
     id: id,
     tripId: tripId,
@@ -132,7 +134,7 @@ class Visit extends Equatable {
     name: name,
     address: address,
     location: location,
-    visitedAt: visitedAt,
+    visitedAt: visitedAt ?? this.visitedAt,
     updatedAt: updatedAt ?? DateTime.now(),
     note: note ?? this.note,
     photos: photos ?? this.photos,

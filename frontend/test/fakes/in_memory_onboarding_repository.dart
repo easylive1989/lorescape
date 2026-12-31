@@ -10,7 +10,6 @@ class InMemoryOnboardingRepository implements OnboardingRepository {
   bool _welcomeDone;
   int loadCalls = 0;
   int markWelcomeDoneCalls = 0;
-  int resetCalls = 0;
 
   @override
   Future<OnboardingState> load() async {
@@ -22,11 +21,5 @@ class InMemoryOnboardingRepository implements OnboardingRepository {
   Future<void> markWelcomeDone() async {
     markWelcomeDoneCalls += 1;
     _welcomeDone = true;
-  }
-
-  @override
-  Future<void> reset() async {
-    resetCalls += 1;
-    _welcomeDone = false;
   }
 }

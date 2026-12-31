@@ -12,8 +12,8 @@ import 'package:context_app/features/settings/providers.dart';
 import 'package:context_app/features/visit/domain/models/place_choice.dart';
 import 'package:context_app/features/visit/domain/models/visit.dart';
 import 'package:context_app/features/visit/domain/models/visit_photo.dart';
-import 'package:context_app/features/visit/domain/services/photo_picker.dart';
 import 'package:context_app/features/visit/domain/services/visit_photo_store.dart';
+import 'package:context_app/features/visit/domain/use_cases/cull_photos_use_case.dart';
 import 'package:context_app/features/visit/domain/use_cases/visit_recorder.dart';
 import 'package:context_app/features/visit/providers.dart';
 import 'package:flutter/foundation.dart';
@@ -27,8 +27,8 @@ class RecordState {
     this.isLocating = true,
     this.position,
     this.place,
+    this.photos = const [],
     this.photoCount = 0,
-    this.lastPhoto,
   });
 
   final bool isLocating;
@@ -37,20 +37,22 @@ class RecordState {
   /// 目前認定的地點；還沒找到、也還沒取名時為 null。
   final PlaceChoice? place;
   final int photoCount;
-  final File? lastPhoto;
+
+  /// 這次拍的照片，舊的在前；檔案一時找不到的不在裡面。
+  final List<File> photos;
 
   RecordState copyWith({
     bool? isLocating,
     PlaceLocation? position,
     PlaceChoice? place,
     int? photoCount,
-    File? lastPhoto,
+    List<File>? photos,
   }) => RecordState(
     isLocating: isLocating ?? this.isLocating,
     position: position ?? this.position,
     place: place ?? this.place,
     photoCount: photoCount ?? this.photoCount,
-    lastPhoto: lastPhoto ?? this.lastPhoto,
+    photos: photos ?? this.photos,
   );
 }
 
@@ -68,7 +70,7 @@ class RecordController extends AutoDisposeNotifier<RecordState> {
   // 頁面關掉之後 ref 就不能用了，而背景的收尾還要用到這些，build 時先拿好。
   late VisitRecorder _recorder;
   late VisitPhotoStore _store;
-  late PhotoAnalyzer _analyzer;
+  late CullPhotosUseCase _cull;
   late LocationService _locationService;
   late PlacesRepository _places;
   late Language _language;
@@ -91,7 +93,7 @@ class RecordController extends AutoDisposeNotifier<RecordState> {
     _awaitingPick = ref.read(photosAwaitingPickProvider.notifier);
     _recorder = ref.read(visitRecorderProvider);
     _store = ref.read(visitPhotoStoreProvider);
-    _analyzer = ref.read(photoAnalyzerProvider);
+    _cull = ref.read(cullPhotosProvider);
     _locationService = ref.read(locationServiceProvider);
     _places = ref.read(placesRepositoryProvider);
     _language = ref.read(currentLanguageProvider);
@@ -220,8 +222,10 @@ class RecordController extends AutoDisposeNotifier<RecordState> {
     _unpicked.add(photo);
     final file = await _store.localFile(photo.id);
     _update(
-      (state) =>
-          state.copyWith(photoCount: state.photoCount + 1, lastPhoto: file),
+      (state) => state.copyWith(
+        photoCount: state.photoCount + 1,
+        photos: [...state.photos, ?file],
+      ),
     );
   }
 
@@ -256,28 +260,8 @@ class RecordController extends AutoDisposeNotifier<RecordState> {
     final visit = _visit;
     final taken = [..._unpicked];
     _unpicked.clear();
-    if (visit == null || taken.length < 2) return;
-    final qualities = <String, PhotoQuality>{};
-    for (final photo in taken) {
-      final quality = await _analyzer.analyze(photo.id);
-      if (quality != null) qualities[photo.id] = quality;
-    }
-    final kept = {
-      for (final photo in const PhotoPicker().pick(taken, qualities))
-        photo.id: photo.kept,
-    };
-    if (!kept.containsValue(false)) return;
-    await _recorder.edit(
-      (await visit).id,
-      (visit) => visit.copyWith(
-        photos: [
-          for (final photo in visit.photos)
-            // 只拿掉，不點回來：挑的這幾秒裡使用者可能已經自己拿掉了。
-            photo.withKept(photo.kept && (kept[photo.id] ?? true)),
-        ],
-        photosReviewed: false,
-      ),
-    );
+    if (visit == null || taken.isEmpty) return;
+    await _cull((await visit).id, taken);
   }
 
   void _update(RecordState Function(RecordState state) change) {

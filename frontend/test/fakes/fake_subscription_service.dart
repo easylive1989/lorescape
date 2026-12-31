@@ -68,8 +68,10 @@ class FakeSubscriptionService implements SubscriptionService {
     _controller.add(_current);
   }
 
+  String? loggedInUserId;
+
   @override
-  Future<void> logIn(String userId) async {}
+  Future<void> logIn(String userId) async => loggedInUserId = userId;
 
   @override
   Future<void> logOut() async {}

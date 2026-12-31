@@ -97,13 +97,40 @@ class TripRecord {
       },
   ];
 
-  DateTime? get startDate =>
-      trip?.startDate ?? stops.firstOrNull?.time ?? trip?.createdAt;
+  List<Visit> get visits => [
+    for (final stop in stops)
+      if (stop case VisitStop(:final visit)) visit,
+  ];
+
+  /// 還沒整理過的地點，由早到晚。
+  List<Visit> get visitsToReview => [
+    for (final visit in visits)
+      if (visit.needsPhotoReview) visit,
+  ];
+
+  /// 使用者選的封面；沒選過、或那張已經不在時用最後留下的一張。
+  VisitPhoto? get cover {
+    final photos = keptPhotos;
+    return photos
+            .where((photo) => photo.id == trip?.coverPhotoId)
+            .firstOrNull ??
+        photos.lastOrNull;
+  }
+
+  /// 填的日期之外還有紀錄（補記、改過時間）時，以紀錄為準。
+  DateTime? get startDate {
+    final first = stops.firstOrNull?.time;
+    final start = trip?.startDate;
+    if (start == null) return first ?? trip?.createdAt;
+    return first != null && first.isBefore(start) ? first : start;
+  }
 
   DateTime? get endDate {
     final start = startDate;
-    final end = trip?.endDate ?? stops.lastOrNull?.time ?? start;
-    return start != null && end != null && end.isBefore(start) ? start : end;
+    final last = stops.lastOrNull?.time ?? start;
+    final end = trip?.endDate ?? last;
+    if (end == null || last == null) return end;
+    return end.isBefore(last) ? last : end;
   }
 
   DateTime get lastActivity =>
@@ -137,6 +164,17 @@ class TripRecord {
     ];
   }
 }
+
+/// 在某一筆紀錄的地點聽過的故事。
+List<JourneyEntry> storiesOf(List<TripRecord> records, String visitId) => [
+  for (final record in records)
+    for (final stop in record.stops)
+      if (stop case VisitStop(
+        :final visit,
+        :final stories,
+      ) when visit.id == visitId)
+        ...stories,
+];
 
 /// 把旅程、紀錄與故事組成首頁與旅程頁要的樣子，最近有動靜的在前。
 List<TripRecord> buildTripRecords({

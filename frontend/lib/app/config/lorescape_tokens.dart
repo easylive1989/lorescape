@@ -28,6 +28,8 @@ class LorescapeTokens extends ThemeExtension<LorescapeTokens> {
     required this.onClay,
     required this.record,
     required this.onRecord,
+    required this.sheet,
+    required this.danger,
     required this.inkBg,
     required this.inkBg2,
     required this.inkBg3,
@@ -66,6 +68,12 @@ class LorescapeTokens extends ThemeExtension<LorescapeTokens> {
   final Color onClay;
   final Color record;
   final Color onRecord;
+
+  /// 底部跳出來的面板。深色時比底色亮一階，才分得出前後。
+  final Color sheet;
+
+  /// 刪除、登出這類文字的顏色。
+  final Color danger;
   final Color inkBg;
   final Color inkBg2;
   final Color inkBg3;
@@ -105,6 +113,8 @@ class LorescapeTokens extends ThemeExtension<LorescapeTokens> {
     onClay: Color(0xFFFFFFFF),
     record: Color(0xFFD9F06B),
     onRecord: Color(0xFF1B1B33),
+    sheet: Color(0xFFF4F4FA),
+    danger: Color(0xFFB3261E),
     inkBg: Color(0xFF12122A),
     inkBg2: Color(0xFF23234A),
     inkBg3: Color(0xFF2D2E60),
@@ -163,6 +173,8 @@ class LorescapeTokens extends ThemeExtension<LorescapeTokens> {
     onClay: Color(0xFF12122A),
     record: Color(0xFFD9F06B),
     onRecord: Color(0xFF1B1B33),
+    sheet: Color(0xFF1F1F42),
+    danger: Color(0xFFFFB4AB),
     inkBg: Color(0xFF23234A),
     inkBg2: Color(0xFF2D2E60),
     inkBg3: Color(0xFF383968),
@@ -224,6 +236,8 @@ class LorescapeTokens extends ThemeExtension<LorescapeTokens> {
     Color? onClay,
     Color? record,
     Color? onRecord,
+    Color? sheet,
+    Color? danger,
     Color? inkBg,
     Color? inkBg2,
     Color? inkBg3,
@@ -262,6 +276,8 @@ class LorescapeTokens extends ThemeExtension<LorescapeTokens> {
       onClay: onClay ?? this.onClay,
       record: record ?? this.record,
       onRecord: onRecord ?? this.onRecord,
+      sheet: sheet ?? this.sheet,
+      danger: danger ?? this.danger,
       inkBg: inkBg ?? this.inkBg,
       inkBg2: inkBg2 ?? this.inkBg2,
       inkBg3: inkBg3 ?? this.inkBg3,
@@ -309,6 +325,8 @@ class LorescapeTokens extends ThemeExtension<LorescapeTokens> {
       onClay: c(onClay, other.onClay),
       record: c(record, other.record),
       onRecord: c(onRecord, other.onRecord),
+      sheet: c(sheet, other.sheet),
+      danger: c(danger, other.danger),
       inkBg: c(inkBg, other.inkBg),
       inkBg2: c(inkBg2, other.inkBg2),
       inkBg3: c(inkBg3, other.inkBg3),

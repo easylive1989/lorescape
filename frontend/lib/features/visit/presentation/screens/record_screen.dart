@@ -1,12 +1,12 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:math';
 
 import 'package:context_app/app/config/lorescape_tokens.dart';
 import 'package:context_app/features/explore/providers.dart';
-import 'package:context_app/features/journey/providers.dart';
 import 'package:context_app/features/visit/domain/models/place_choice.dart';
 import 'package:context_app/features/visit/domain/services/camera_session.dart';
 import 'package:context_app/features/visit/presentation/controllers/record_controller.dart';
-import 'package:context_app/features/visit/presentation/open_story.dart';
 import 'package:context_app/features/visit/presentation/screens/place_picker_screen.dart';
 import 'package:context_app/features/visit/providers.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -175,24 +175,17 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     final state = ref.read(recordControllerProvider);
     final choice = await context.push<PlaceChoice>(
       '/place-picker',
-      extra: PlacePickerArgs(
-        position: state.position,
-        current: state.place,
-        time: DateTime.now(),
-      ),
+      extra: PlacePickerArgs(position: state.position, current: state.place),
     );
     if (choice != null && mounted) await _controller.choosePlace(choice);
   });
 
-  Future<void> _hearStory() => _run('visit.save_failed', () async {
-    // 先記下再去聽：故事才會歸到同一趟旅程的同一站。
-    final visit = await _controller.ensureRecorded();
-    final place = visit.toPlace();
-    if (place == null || !_isHere) return;
-    final heard = await ref.read(myJourneyProvider.future);
-    if (!mounted || _left) return;
-    // 不等它回來：選好故事後那一頁會被播放頁換掉，永遠等不到結果。
-    unawaited(openStory(context, place: place, heard: heard));
+  /// 從相簿挑：照片會照時間和地點分好，一次補記好幾個地方也可以。
+  Future<void> _openGallery() => _run('visit.gallery_failed', () async {
+    final photos = await ref.read(photoGalleryProvider).pick();
+    if (photos.isEmpty || !mounted || _left) return;
+    final visitId = await context.push<String>('/import', extra: photos);
+    if (visitId != null) _leave(visitId);
   });
 
   Future<void> _reviewPhotos() => _run('visit.save_failed', () async {
@@ -202,17 +195,20 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     if (!mounted || _left) return;
     await context.push<void>('/visit/${visit.id}');
     // 在那一頁把紀錄刪掉了，就不該留在相機裡接著拍。
-    if (mounted && await controller.wasDeleted()) _leave();
+    if (mounted && await controller.wasDeleted()) _leave(null);
   });
 
   Future<void> _finish() => _run('visit.save_failed', () async {
-    await _controller.ensureRecorded();
-    _leave();
+    _leave((await _controller.ensureRecorded()).id);
   });
 
-  /// 照片的收尾在 [PopScope] 做，滑動返回也會經過那裡。
-  void _leave() {
-    if (_isHere) context.pop();
+  /// 不記就走；已經拍了的那些還是留著。
+  void _close() => _leave(null);
+
+  /// 把記好的那一筆交給首頁。照片的收尾在 [PopScope] 做，滑動返回也會經過
+  /// 那裡。
+  void _leave(String? visitId) {
+    if (_isHere) context.pop(visitId);
   }
 
   void _showMessage(String key) {
@@ -246,7 +242,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
             child: SafeArea(
               child: Column(
                 children: [
-                  _TopBar(state: state, onClose: _leave, onPlace: _changePlace),
+                  _TopBar(state: state, onClose: _close, onPlace: _changePlace),
                   Expanded(
                     child: Stack(
                       fit: StackFit.expand,
@@ -262,12 +258,13 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                           _camera!.buildPreview()
                         else
                           ColoredBox(color: tokens.inkBg2),
-                        if (state.place?.placeId != null)
-                          Align(
-                            alignment: Alignment.bottomCenter,
-                            child: Padding(
-                              padding: const EdgeInsets.only(bottom: 14),
-                              child: _StoryButton(onPressed: _hearStory),
+                        if (state.photos.isNotEmpty)
+                          Positioned(
+                            left: 20,
+                            bottom: 20,
+                            child: _TakenPhotos(
+                              photos: state.photos,
+                              onTap: _reviewPhotos,
                             ),
                           ),
                       ],
@@ -292,9 +289,9 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
                     ),
                   ),
                   _Controls(
-                    state: state,
                     canShoot: _ready && !_shooting,
-                    onReview: _reviewPhotos,
+                    hasCamera: _problem == null,
+                    onGallery: _openGallery,
                     onShoot: _shoot,
                     onFinish: _finish,
                   ),
@@ -384,105 +381,144 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-class _StoryButton extends StatelessWidget {
-  const _StoryButton({required this.onPressed});
+/// 剛拍的最後三張，點了可以先看先挑。
+class _TakenPhotos extends StatelessWidget {
+  const _TakenPhotos({required this.photos, required this.onTap});
 
-  final VoidCallback onPressed;
+  final List<File> photos;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => FilledButton.icon(
-    onPressed: onPressed,
-    style: FilledButton.styleFrom(
-      backgroundColor: LorescapeTokens.light.paper,
-      foregroundColor: LorescapeTokens.light.ink,
-      minimumSize: const Size(0, 46),
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      shape: const StadiumBorder(),
-      textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 15),
-    ),
-    icon: const Icon(Icons.headphones_outlined, size: 20),
-    label: Text('visit.hear_story'.tr()),
-  );
+  Widget build(BuildContext context) {
+    final radius = LorescapeTokens.light.rImg;
+    final shown = photos.sublist(max(0, photos.length - 3));
+    return Semantics(
+      button: true,
+      label: 'visit.last_photo'.tr(),
+      child: GestureDetector(
+        // 點到兩張中間的縫也算。
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Row(
+          children: [
+            for (final (index, photo) in shown.indexed) ...[
+              if (index > 0) const SizedBox(width: 6),
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: LorescapeTokens.light.inkBg3,
+                  borderRadius: BorderRadius.circular(radius),
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(radius - 2),
+                  child: Image.file(
+                    photo,
+                    fit: BoxFit.cover,
+                    cacheWidth: 192,
+                    gaplessPlayback: true,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _Controls extends StatelessWidget {
   const _Controls({
-    required this.state,
     required this.canShoot,
-    required this.onReview,
+    required this.hasCamera,
+    required this.onGallery,
     required this.onShoot,
     required this.onFinish,
   });
 
-  final RecordState state;
   final bool canShoot;
-  final VoidCallback onReview;
+
+  /// 相機打不開時不放快門，免得一直按沒反應。
+  final bool hasCamera;
+  final VoidCallback onGallery;
   final VoidCallback onShoot;
   final VoidCallback onFinish;
 
   @override
   Widget build(BuildContext context) {
     const tokens = LorescapeTokens.light;
-    final lastPhoto = state.lastPhoto;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Semantics(
-            button: true,
-            enabled: lastPhoto != null,
-            label: 'visit.last_photo'.tr(),
-            child: GestureDetector(
-              onTap: lastPhoto == null ? null : onReview,
-              child: Container(
-                width: 64,
-                height: 64,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: tokens.inkBg3,
-                  borderRadius: BorderRadius.circular(tokens.rImg),
-                ),
-                child: lastPhoto == null
-                    ? null
-                    : Image.file(
-                        lastPhoto,
-                        fit: BoxFit.cover,
-                        cacheWidth: 192,
-                        gaplessPlayback: true,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          SizedBox(
+            width: 64,
+            child: Semantics(
+              button: true,
+              child: InkWell(
+                onTap: onGallery,
+                borderRadius: BorderRadius.circular(tokens.rImg),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.photo_library_outlined,
+                        size: 28,
+                        color: Colors.white,
                       ),
-              ),
-            ),
-          ),
-          Semantics(
-            button: true,
-            enabled: canShoot,
-            label: 'visit.take_photo'.tr(),
-            child: GestureDetector(
-              key: const Key('shutter'),
-              onTap: canShoot ? onShoot : null,
-              child: Container(
-                width: 88,
-                height: 88,
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 4),
-                ),
-                child: AnimatedOpacity(
-                  opacity: canShoot ? 1 : 0.4,
-                  duration: const Duration(milliseconds: 80),
-                  child: const DecoratedBox(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white,
-                    ),
+                      const SizedBox(height: 4),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'visit.gallery'.tr(),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
           ),
+          if (hasCamera)
+            Semantics(
+              button: true,
+              enabled: canShoot,
+              label: 'visit.take_photo'.tr(),
+              child: GestureDetector(
+                key: const Key('shutter'),
+                onTap: canShoot ? onShoot : null,
+                child: Container(
+                  width: 84,
+                  height: 84,
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 4),
+                  ),
+                  child: AnimatedOpacity(
+                    opacity: canShoot ? 1 : 0.4,
+                    duration: const Duration(milliseconds: 80),
+                    child: const DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           SizedBox.square(
             dimension: 64,
             child: FilledButton(
@@ -520,27 +556,55 @@ class _CameraProblemView extends StatelessWidget {
     final denied = problem == CameraProblem.permissionDenied;
     return ColoredBox(
       color: tokens.inkBg2,
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              denied
-                  ? 'visit.camera_denied'.tr()
-                  : 'visit.camera_unavailable'.tr(),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16, height: 1.6, color: tokens.onDark),
-            ),
-            if (denied)
-              TextButton(
-                onPressed: onOpenSettings,
-                style: TextButton.styleFrom(
-                  foregroundColor: tokens.accentOnDark,
-                ),
-                child: Text('visit.open_system_settings'.tr()),
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              Icon(
+                Icons.photo_camera_outlined,
+                size: 48,
+                color: tokens.accentOnDark,
               ),
-          ],
+              const SizedBox(height: 14),
+              Text(
+                denied
+                    ? 'visit.camera_denied'.tr()
+                    : 'visit.camera_unavailable'.tr(),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 22,
+                  height: 1.4,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'visit.camera_problem_body'.tr(),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 1.7,
+                  color: tokens.onDark2,
+                ),
+              ),
+              if (denied) ...[
+                const SizedBox(height: 20),
+                FilledButton(
+                  onPressed: onOpenSettings,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: tokens.inkBg3,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 22),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text('visit.open_system_settings'.tr()),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );

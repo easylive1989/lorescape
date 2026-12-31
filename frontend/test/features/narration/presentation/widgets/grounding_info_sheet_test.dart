@@ -1,11 +1,12 @@
 import 'package:context_app/features/narration/domain/models/grounding_info.dart';
 import 'package:context_app/features/narration/presentation/widgets/grounding_info_sheet.dart';
+import 'package:context_app/shared/widgets/lorescape/lorescape_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('GroundingInfoSheet', () {
-    testWidgets('lists every source with title and uri', (tester) async {
+    testWidgets('lists every source with title and site', (tester) async {
       final grounding = GroundingInfo.fromRaw(
         sources: const [
           GroundingSource(uri: 'https://a.example.com', title: 'A'),
@@ -19,14 +20,14 @@ void main() {
         ),
       );
 
-      expect(find.text('來源'), findsOneWidget);
+      expect(find.text('narration.sources_title'), findsOneWidget);
       expect(find.text('A'), findsOneWidget);
       expect(find.text('B'), findsOneWidget);
-      expect(find.text('https://a.example.com'), findsOneWidget);
-      expect(find.text('https://b.example.com'), findsOneWidget);
+      expect(find.text('a.example.com'), findsOneWidget);
+      expect(find.text('b.example.com'), findsOneWidget);
     });
 
-    testWidgets('hides 來源 section when no sources present', (tester) async {
+    testWidgets('lists nothing when no sources present', (tester) async {
       final grounding = GroundingInfo.fromRaw(
         webSearchQueries: const ['taipei 101'],
       )!;
@@ -37,7 +38,7 @@ void main() {
         ),
       );
 
-      expect(find.text('來源'), findsNothing);
+      expect(find.byType(LineRow), findsNothing);
     });
   });
 }

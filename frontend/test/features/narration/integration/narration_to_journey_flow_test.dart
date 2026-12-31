@@ -51,7 +51,7 @@ void main() {
       addTearDown(container.dispose);
 
       await container
-          .read(narrationGenerationControllerProvider.notifier)
+          .read(narrationGenerationControllerProvider(_place.id).notifier)
           .generate(place: _place, language: Language.english);
 
       final saved = await journey.getAll();
@@ -75,7 +75,7 @@ void main() {
           .setCurrentTripId('trip-kyoto-2025');
 
       await container
-          .read(narrationGenerationControllerProvider.notifier)
+          .read(narrationGenerationControllerProvider(_place.id).notifier)
           .generate(place: _place, language: Language.english);
 
       final saved = await journey.getAll();
@@ -93,7 +93,7 @@ void main() {
       addTearDown(container.dispose);
 
       await container
-          .read(narrationGenerationControllerProvider.notifier)
+          .read(narrationGenerationControllerProvider(_place.id).notifier)
           .generate(place: _place, language: Language.english);
 
       expect((await journey.getAll()).single.tripId, isNull);
@@ -116,13 +116,15 @@ void main() {
         addTearDown(container.dispose);
 
         await container
-            .read(narrationGenerationControllerProvider.notifier)
+            .read(narrationGenerationControllerProvider(_place.id).notifier)
             .generate(place: _place, language: Language.english);
 
         final saved = await journey.getAll();
         expect(saved, isEmpty);
         expect(
-          container.read(narrationGenerationControllerProvider).hasError,
+          container
+              .read(narrationGenerationControllerProvider(_place.id))
+              .hasError,
           isTrue,
         );
       },

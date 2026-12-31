@@ -45,7 +45,6 @@ class TimelineStop extends StatelessWidget {
     required this.stop,
     required this.onTap,
     required this.isLastOfDay,
-    this.isFilled = false,
     this.children = const [],
   });
 
@@ -54,7 +53,6 @@ class TimelineStop extends StatelessWidget {
 
   /// 同一天的最後一個，下面不接線。
   final bool isLastOfDay;
-  final bool isFilled;
 
   /// 地名下面的內容。
   final List<Widget> children;
@@ -103,8 +101,7 @@ class TimelineStop extends StatelessWidget {
               height: _dot,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isFilled ? tokens.clay : tokens.paper,
-                border: Border.all(color: tokens.clay, width: 3),
+                color: tokens.clay,
               ),
             ),
             const SizedBox(width: 14),
@@ -179,52 +176,4 @@ class RoundedPhoto extends StatelessWidget {
     borderRadius: BorderRadius.circular(context.tokens.rImg),
     child: VisitPhotoImage(photo),
   );
-}
-
-/// 時間軸內的一行提示或動作，例如「幫你選好 5 張　看一下」。
-class TimelineAction extends StatelessWidget {
-  const TimelineAction({
-    super.key,
-    required this.label,
-    required this.action,
-    required this.onTap,
-  });
-
-  final String label;
-  final String action;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    const style = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
-    return Material(
-      color: tokens.clayTint,
-      shape: const StadiumBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: style.copyWith(color: tokens.ink),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(action, style: style.copyWith(color: tokens.clay)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

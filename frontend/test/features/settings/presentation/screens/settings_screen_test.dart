@@ -1,309 +1,322 @@
+import 'package:context_app/features/analytics/domain/models/consent_state.dart';
+import 'package:context_app/features/analytics/providers.dart';
 import 'package:context_app/features/auth/domain/models/auth_user.dart';
 import 'package:context_app/features/auth/providers.dart';
-import 'package:context_app/features/onboarding/providers.dart';
+import 'package:context_app/features/settings/presentation/screens/about_screen.dart';
+import 'package:context_app/features/settings/presentation/screens/account_screen.dart';
 import 'package:context_app/features/settings/presentation/screens/settings_screen.dart';
 import 'package:context_app/features/settings/providers.dart';
 import 'package:context_app/features/subscription/providers.dart';
+import 'package:context_app/features/sync/data/local_ownership.dart';
+import 'package:context_app/features/sync/domain/models/sync_status.dart';
+import 'package:context_app/features/sync/providers.dart';
+import 'package:context_app/features/visit/domain/models/visit.dart';
+import 'package:context_app/features/visit/providers.dart';
+import 'package:context_app/shared/widgets/lorescape/lorescape_widgets.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../fakes/fake_auth_service.dart';
-import '../../../../fakes/in_memory_onboarding_repository.dart';
+import '../../../../fakes/fake_device_services.dart';
+import '../../../../fakes/in_memory_consent_repository.dart';
+import '../../../../fakes/in_memory_visit_repository.dart';
 import '../../../../helpers/pump_app.dart';
+import '../../../../helpers/visit_test_data.dart';
 
-const _fakeVersionLabel = 'Version 9.9.9 (Build 42)';
+const _anonymous = AuthUser(id: 'anon-1', isAnonymous: true);
+const _signedIn = AuthUser(id: 'u1', email: 'a@b.com', displayName: 'A');
 
 void main() {
-  setUpAll(() async {
-    await initTestEnvironment();
-  });
-
-  setUp(() {
-    SharedPreferences.setMockInitialValues(<String, Object>{});
-  });
+  setUpAll(initTestEnvironment);
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   group('SettingsScreen', () {
-    testWidgets('given the screen loads, '
-        'then preferences are visible and there is no daily-usage section', (
-      tester,
-    ) async {
-      await _givenSettingsScreen(tester);
+    testWidgets('given only an anonymous session, when the user signs in, '
+        'then the page switches to the backup status', (tester) async {
+      final auth = FakeAuthService(initialUser: _anonymous);
+      await _pump(tester, auth: auth);
+      expect(find.text('settings.local_only'), findsOneWidget);
 
-      _thenPreferencesSectionIsVisible();
-      _thenUsageSectionIsHidden();
-    });
-
-    testWidgets('given the settings screen, '
-        'when the user taps the map data source row, '
-        'then the full attribution and the copyright link are shown', (
-      tester,
-    ) async {
-      await _givenSettingsScreen(tester);
-
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('settings-map-source')),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.byKey(const Key('settings-map-source')));
+      await tester.tap(find.text('settings.sign_in_backup'));
       await tester.pumpAndSettle();
-
-      // 出處是 OpenFreeMap / OSM 的授權義務（見 ADR 0005）。地圖角標是
-      // 「從地圖直接可及」那一份，這裡是完整版，兩份都不得移除。
-      expect(find.text('settings_map.source_body'), findsOneWidget);
-      expect(find.text('settings_map.source_link'), findsOneWidget);
-    });
-
-    testWidgets(
-      'given the app version future resolves, when the screen settles, '
-      'then the version label is rendered',
-      (tester) async {
-        await _givenSettingsScreen(tester);
-
-        await _whenVersionFutureResolves(tester);
-
-        _thenVersionLabelIsVisible();
-      },
-    );
-
-    testWidgets('given no user is signed in, '
-        'then sign-in buttons are visible', (tester) async {
-      final auth = FakeAuthService();
-      addTearDown(auth.dispose);
-
-      await _givenSettingsScreen(tester, authService: auth);
-      await tester.pump(const Duration(milliseconds: 50));
-
-      expect(find.byKey(const ValueKey('sign_in_google')), findsOneWidget);
-      expect(find.byKey(const ValueKey('sign_in_apple')), findsOneWidget);
-    });
-
-    testWidgets('given the user taps the Google sign-in button, '
-        'then signInWithGoogle is invoked and the user appears as signed in', (
-      tester,
-    ) async {
-      final auth = FakeAuthService();
-      addTearDown(auth.dispose);
-
-      await _givenSettingsScreen(tester, authService: auth);
-      await tester.pump(const Duration(milliseconds: 50));
-
       await tester.tap(find.byKey(const ValueKey('sign_in_google')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
 
       expect(auth.googleSignInCount, 1);
-      // After sign-in, the sign-out button replaces the sign-in buttons.
-      expect(find.text('settings.sign_out'), findsOneWidget);
-      expect(find.byKey(const ValueKey('sign_in_google')), findsNothing);
+      expect(find.text('settings.local_only'), findsNothing);
+      expect(find.text('settings.backup_done'), findsOneWidget);
     });
 
-    testWidgets('given an anonymous user, when the settings screen is shown, '
-        'then the delete-account entry is there too — their data is uploaded '
-        'by default, so the way out must be reachable without signing in', (
+    testWidgets('given a free user, when they tap the plan, '
+        'then the plans open', (tester) async {
+      await _pump(tester);
+
+      await tester.tap(find.text('settings.plan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('plans'), findsOneWidget);
+    });
+
+    testWidgets('given a subscriber, when they tap the plan, '
+        'then they are not sold it again', (tester) async {
+      await _pump(tester, premium: true);
+      expect(find.text('settings.plan_unlimited'), findsOneWidget);
+
+      await tester.tap(find.text('settings.plan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('plans'), findsNothing);
+    });
+
+    testWidgets('given the reminder is off, when the user turns it on and '
+        'allows notifications, then it stays on', (tester) async {
+      await _pump(tester);
+      expect(_switchIn('settings.reminder', tester), isFalse);
+
+      await tester.tap(find.text('settings.reminder'));
+      await tester.pumpAndSettle();
+
+      expect(_switchIn('settings.reminder', tester), isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('photo_reminder'), isTrue);
+    });
+
+    testWidgets('given notifications are refused, when the user turns the '
+        'reminder on, then it stays off and says why', (tester) async {
+      await _pump(tester, reminder: FakePhotoReminder(allowed: false));
+
+      await tester.tap(find.text('settings.reminder'));
+      await tester.pumpAndSettle();
+
+      expect(_switchIn('settings.reminder', tester), isFalse);
+      expect(find.text('settings.reminder_denied'), findsOneWidget);
+    });
+
+    testWidgets('given the app follows the phone, when the user picks English '
+        'and then the phone again, then the choice is kept and dropped', (
       tester,
     ) async {
-      final auth = FakeAuthService(
-        initialUser: const AuthUser(id: 'anon-1', isAnonymous: true),
+      await _pump(tester);
+      expect(find.text('settings.language_system'), findsOneWidget);
+
+      await tester.tap(find.text('settings.language'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('English'), findsOneWidget);
+      expect(
+        tester.element(find.byType(SettingsScreen)).locale,
+        const Locale('en'),
       );
-      addTearDown(auth.dispose);
 
-      await _givenSettingsScreen(tester, authService: auth);
-      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(find.text('settings.language'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('settings.language_system').last);
+      await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('delete_account_row')), findsOneWidget);
+      expect(find.text('settings.language_system'), findsOneWidget);
     });
+  });
 
-    testWidgets('given a signed-in user, when the settings screen is shown, '
-        'then the delete-account entry is there', (tester) async {
-      final auth = FakeAuthService(
-        initialUser: const AuthUser(
-          id: 'u1',
-          email: 'a@b.com',
-          displayName: 'A',
-        ),
-      );
-      addTearDown(auth.dispose);
-
-      await _givenSettingsScreen(tester, authService: auth);
-      await tester.pump(const Duration(milliseconds: 50));
-
-      expect(find.byKey(const ValueKey('delete_account_row')), findsOneWidget);
-    });
-
-    testWidgets('given a user who has not signed in, when the settings screen '
-        'is shown, then the sync row says the data stays on this device', (
-      tester,
-    ) async {
-      final auth = FakeAuthService(
-        initialUser: const AuthUser(id: 'anon-1', isAnonymous: true),
-      );
-      addTearDown(auth.dispose);
-
-      await _givenSettingsScreen(tester, authService: auth);
-      await tester.pump(const Duration(milliseconds: 50));
-
-      // 同步沒有開關可以按了——登入本身就是開關，這一列純粹是狀態。沒登入
-      // 的人得知道資料只在這台裝置上，不然刪 App 才發現就來不及了。
-      expect(find.byKey(const ValueKey('sync_status_row')), findsOneWidget);
-      expect(find.byType(Switch), findsNothing);
-      expect(find.text('settings.sync_status_anonymous'), findsOneWidget);
-    });
-
-    testWidgets('given a signed-in user, when the settings screen is shown, '
-        'then the sync row states that data syncs to their account', (
-      tester,
-    ) async {
-      final auth = FakeAuthService(
-        initialUser: const AuthUser(
-          id: 'u1',
-          email: 'a@b.com',
-          displayName: 'A',
-        ),
-      );
-      addTearDown(auth.dispose);
-
-      await _givenSettingsScreen(tester, authService: auth);
-      await tester.pump(const Duration(milliseconds: 50));
-
-      expect(find.text('settings.sync_status_account'), findsOneWidget);
-    });
-
-    testWidgets('given the settings screen is shown, '
-        'when looking at the top of the list, '
-        'then the upgrade card is present', (tester) async {
-      await _givenSettingsScreen(tester);
-
-      expect(find.byKey(const Key('settings-upgrade-card')), findsOneWidget);
-    });
-
-    testWidgets('given a non-subscribed user, when the settings screen loads, '
-        'then the upgrade card pitches going premium and can be tapped', (
-      tester,
-    ) async {
-      await _givenSettingsScreen(tester);
-
-      expect(find.text('subscription.upgrade_title'), findsOneWidget);
-      expect(find.text('subscription.premium_active'), findsNothing);
-      final card = tester.widget<InkWell>(
-        find.descendant(
-          of: find.byKey(const Key('settings-upgrade-card')),
-          matching: find.byType(InkWell),
-        ),
-      );
-      expect(card.onTap, isNotNull);
-    });
-
-    testWidgets('given an already-subscribed user, '
-        'when the settings screen loads, '
-        'then the upgrade card shows the member state instead of the pitch, '
-        'and cannot be tapped back into the paywall', (tester) async {
-      await _givenSettingsScreen(tester, premium: true);
-
-      expect(find.text('subscription.premium_active'), findsOneWidget);
-      expect(find.text('subscription.upgrade_title'), findsNothing);
-      expect(find.text('subscription.upgrade_subtitle'), findsNothing);
-      final card = tester.widget<InkWell>(
-        find.descendant(
-          of: find.byKey(const Key('settings-upgrade-card')),
-          matching: find.byType(InkWell),
-        ),
-      );
-      expect(card.onTap, isNull);
-    });
-
-    testWidgets('given the settings screen pushed from home, '
-        'when the user taps the back button, '
-        'then it returns to the previous screen', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(800, 2000));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      await pumpRouterApp(
+  group('AccountScreen', () {
+    testWidgets('given photos wait for Wi-Fi, when the page opens, '
+        'then it says how many and why', (tester) async {
+      await _pump(
         tester,
-        routes: [
-          GoRoute(
-            path: '/',
-            builder: (_, __) => const Scaffold(key: Key('home-screen')),
-          ),
-          GoRoute(
-            path: '/settings',
-            builder: (_, __) => const SettingsScreen(),
+        at: '/settings/account',
+        auth: FakeAuthService(initialUser: _signedIn),
+        onWifi: false,
+        visits: [
+          buildVisit(
+            photos: [
+              buildPhoto('a'),
+              buildPhoto('b', remotePath: 'b.jpg'),
+              buildPhoto('c', kept: false),
+            ],
           ),
         ],
-        overrides: _settingsOverrides(),
       );
-      final context = tester.element(find.byKey(const Key('home-screen')));
-      GoRouter.of(context).push('/settings');
+
+      expect(find.text('a@b.com'), findsOneWidget);
+      expect(find.text('settings.backup_waiting'), findsOneWidget);
+      expect(find.text('settings.backup_waiting_wifi'), findsOneWidget);
+    });
+
+    testWidgets('given the last sync failed, when the page opens, '
+        'then it does not claim to be backed up', (tester) async {
+      await _pump(
+        tester,
+        at: '/settings/account',
+        auth: FakeAuthService(initialUser: _signedIn),
+        syncErrors: ['offline'],
+      );
+
+      expect(find.text('settings.backup_incomplete'), findsOneWidget);
+      expect(find.text('settings.backup_done'), findsNothing);
+    });
+
+    testWidgets('given the user signs out, when they confirm, '
+        'then they are signed out and back at settings', (tester) async {
+      final auth = FakeAuthService(initialUser: _signedIn);
+      await _pump(tester, auth: auth);
+      await tester.tap(find.text('settings.backup_done'));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('home-screen')), findsNothing);
+      await tester.tap(find.text('settings.sign_out'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('settings.sign_out').last);
+      await tester.pumpAndSettle();
+
+      expect(auth.signOutCount, 1);
+      expect(find.byType(AccountScreen), findsNothing);
       expect(find.byType(SettingsScreen), findsOneWidget);
+    });
 
-      await tester.tap(find.byKey(const Key('floating-back')));
+    testWidgets('given local data, when the user clears it, '
+        'then it is only cleared after they confirm', (tester) async {
+      final store = _FakeOwnershipStore();
+      await _pump(
+        tester,
+        at: '/settings/account',
+        auth: FakeAuthService(initialUser: _signedIn),
+        store: store,
+      );
+
+      await tester.tap(find.text('settings.clear_local_data'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('visit.keep'));
+      await tester.pumpAndSettle();
+      expect(store.clearCount, 0);
+
+      await tester.tap(find.text('settings.clear_local_data'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('settings.clear_confirm'));
+      await tester.pumpAndSettle();
+      expect(store.clearCount, 1);
+      expect(find.text('settings.cleared'), findsOneWidget);
+    });
+  });
+
+  group('AboutScreen', () {
+    testWidgets('given usage data is shared, when the user turns it off, '
+        'then the choice is saved', (tester) async {
+      final consent = InMemoryConsentRepository();
+      await consent.write(
+        ConsentState(enabled: true, updatedAt: DateTime(2024)),
+      );
+      await _pump(tester, at: '/settings/about', consent: consent);
+
+      await tester.tap(find.text('settings.analytics_consent.title'));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('home-screen')), findsOneWidget);
-      expect(find.byType(SettingsScreen), findsNothing);
+      expect((await consent.read()).enabled, isFalse);
+    });
+
+    testWidgets('given the page opens, when the map credits are looked up, '
+        'then they can be reached', (tester) async {
+      await _pump(tester, at: '/settings/about');
+
+      // 出處是 OpenFreeMap / OSM 的授權義務（見 ADR 0005）。地圖角標是「從
+      // 地圖直接可及」那一份，這裡是完整版，兩份都不得移除。
+      expect(find.text('settings_map.source_body'), findsOneWidget);
+    });
+
+    testWidgets('given only an anonymous session, when the page opens, '
+        'then their data and account can still be deleted', (tester) async {
+      await _pump(
+        tester,
+        at: '/settings/about',
+        auth: FakeAuthService(initialUser: _anonymous),
+      );
+
+      expect(find.byKey(const ValueKey('delete_account_row')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('clear_local_data_row')),
+        findsOneWidget,
+      );
     });
   });
 }
 
-List<Override> _settingsOverrides({
-  FakeAuthService? authService,
-  bool premium = false,
-}) {
-  final auth = authService ?? FakeAuthService();
+bool _switchIn(String title, WidgetTester tester) => tester
+    .widget<LineSwitch>(
+      find.descendant(
+        of: find.widgetWithText(LineRow, title),
+        matching: find.byType(LineSwitch),
+      ),
+    )
+    .value;
 
-  return [
-    authServiceProvider.overrideWithValue(auth),
-    appVersionStringProvider.overrideWith((ref) async => _fakeVersionLabel),
-    onboardingRepositoryProvider.overrideWithValue(
-      InMemoryOnboardingRepository(welcomeDone: true),
-    ),
-    // 一律 override：不然升級卡的 isPremiumProvider 會沿著
-    // subscriptionStatusProvider 摸到真的 RevenueCat SDK，測試環境沒有平台
-    // 通道，直接炸。
-    isPremiumProvider.overrideWithValue(premium),
-  ];
+class _FakeOwnershipStore implements LocalOwnershipStore {
+  int clearCount = 0;
+
+  @override
+  Future<int> claimUnowned(String userId) async => 0;
+
+  @override
+  Future<void> clearAll() async => clearCount += 1;
 }
 
-Future<void> _givenSettingsScreen(
+Future<void> _pump(
   WidgetTester tester, {
-  FakeAuthService? authService,
+  String at = '/',
+  FakeAuthService? auth,
+  FakePhotoReminder? reminder,
+  InMemoryConsentRepository? consent,
+  LocalOwnershipStore? store,
+  List<Visit> visits = const [],
+  List<String> syncErrors = const [],
+  bool onWifi = true,
   bool premium = false,
 }) async {
-  await tester.binding.setSurfaceSize(const Size(800, 2000));
-  addTearDown(() => tester.binding.setSurfaceSize(null));
-
-  await pumpScreen(
+  tester.view.physicalSize = const Size(390, 1200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final repository = InMemoryVisitRepository();
+  for (final visit in visits) {
+    await repository.save(visit);
+  }
+  await pumpRouterApp(
     tester,
-    child: const SettingsScreen(),
-    overrides: _settingsOverrides(authService: authService, premium: premium),
+    initialLocation: at,
+    routes: [
+      GoRoute(path: '/', builder: (_, _) => const SettingsScreen()),
+      GoRoute(
+        path: '/settings/account',
+        builder: (_, _) => const AccountScreen(),
+      ),
+      GoRoute(path: '/settings/about', builder: (_, _) => const AboutScreen()),
+      GoRoute(
+        path: '/subscription',
+        builder: (_, _) => const Scaffold(body: Text('plans')),
+      ),
+    ],
+    overrides: [
+      authServiceProvider.overrideWithValue(auth ?? FakeAuthService()),
+      appVersionStringProvider.overrideWith((_) async => 'Lorescape 9.9.9'),
+      isPremiumProvider.overrideWithValue(premium),
+      photoReminderProvider.overrideWithValue(reminder ?? FakePhotoReminder()),
+      consentRepositoryProvider.overrideWithValue(
+        consent ?? InMemoryConsentRepository(),
+      ),
+      networkMonitorProvider.overrideWithValue(
+        FakeNetworkMonitor(onWifi: onWifi),
+      ),
+      visitRepositoryProvider.overrideWithValue(repository),
+      localOwnershipStoresProvider.overrideWithValue([?store]),
+      syncStatusProvider.overrideWith(
+        (_) => SyncStatus(
+          finishedAt: DateTime.now(),
+          pushed: 0,
+          pulled: 0,
+          errors: syncErrors,
+        ),
+      ),
+    ],
   );
-  await tester.pump(const Duration(milliseconds: 20));
-  await tester.pump(const Duration(milliseconds: 20));
-}
-
-Future<void> _whenVersionFutureResolves(WidgetTester tester) async {
-  await tester.pump(const Duration(milliseconds: 20));
-  await tester.pump(const Duration(milliseconds: 20));
-}
-
-void _thenPreferencesSectionIsVisible() {
-  expect(find.text('SETTINGS.PREFERENCES'), findsOneWidget);
-  expect(find.text('settings.change_language'), findsOneWidget);
-}
-
-void _thenUsageSectionIsHidden() {
-  // The paywall is temporarily removed (ADR 0006) and generation is no
-  // longer gated at all, so the misleading "daily usage" row was removed.
-  expect(find.text('SETTINGS.DAILY_USAGE'), findsNothing);
-  expect(find.text('settings.daily_usage'), findsNothing);
-}
-
-void _thenVersionLabelIsVisible() {
-  expect(find.text(_fakeVersionLabel), findsOneWidget);
+  await tester.pumpAndSettle();
 }

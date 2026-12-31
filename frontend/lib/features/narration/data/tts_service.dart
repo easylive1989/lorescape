@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:context_app/features/narration/domain/services/tts_service.dart';
 import 'package:context_app/features/settings/domain/models/language.dart';
@@ -168,10 +169,12 @@ class FlutterTtsService implements TtsService {
   }
 
   @override
-  Future<void> setRate(double rate) async {
+  Future<void> setSpeed(double speed) async {
     try {
-      final clampedRate = rate.clamp(0.0, 1.0);
-      await _tts.setSpeechRate(clampedRate);
+      // iOS 的語速不是線性的：0.5 是平常速度，0.6 聽起來就快一半了。
+      await _tts.setSpeechRate(
+        Platform.isIOS ? 0.5 + (speed - 1) * 0.2 : 0.5 * speed,
+      );
     } catch (e) {
       _errorController.add('設定語速失敗: $e');
     }

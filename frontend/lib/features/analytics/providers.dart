@@ -10,6 +10,7 @@ import 'package:context_app/core/services/firebase_install_id_provider.dart';
 import 'package:context_app/core/services/install_id_provider.dart';
 import 'package:context_app/features/analytics/data/firebase_analytics_service.dart';
 import 'package:context_app/features/analytics/data/shared_prefs_consent_repository.dart';
+import 'package:context_app/features/analytics/domain/models/consent_state.dart';
 import 'package:context_app/features/analytics/domain/services/analytics_emitter.dart';
 import 'package:context_app/features/analytics/domain/services/analytics_service.dart';
 import 'package:context_app/features/analytics/domain/services/consent_repository.dart';
@@ -108,6 +109,24 @@ final consentRepositoryProvider = Provider<ConsentRepository>((ref) {
   ref.onDispose(repo.dispose);
   return repo;
 });
+
+/// 使用者願不願意分享使用統計。
+final analyticsConsentProvider =
+    AsyncNotifierProvider.autoDispose<AnalyticsConsent, bool>(
+      AnalyticsConsent.new,
+    );
+
+class AnalyticsConsent extends AutoDisposeAsyncNotifier<bool> {
+  @override
+  Future<bool> build() => _consentEnabled(ref);
+
+  Future<void> setEnabled(bool enabled) async {
+    state = AsyncData(enabled);
+    await ref
+        .read(consentRepositoryProvider)
+        .write(ConsentState(enabled: enabled, updatedAt: DateTime.now()));
+  }
+}
 
 /// Returns the stable install id for analytics attribution and
 /// (Story 2) feature-flag A/B bucketing.

@@ -18,10 +18,4 @@ class SharedPreferencesOnboardingRepository implements OnboardingRepository {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_welcomeDoneKey, true);
   }
-
-  @override
-  Future<void> reset() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_welcomeDoneKey);
-  }
 }

@@ -166,6 +166,22 @@ ThemeData buildLorescapeTheme({
       shape: const StadiumBorder(),
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
     ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      insetPadding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      elevation: 0,
+      backgroundColor: tokens.ink,
+      actionTextColor: tokens.paper,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(tokens.rXl),
+      ),
+      contentTextStyle: GoogleFonts.notoSansTc(
+        fontSize: 15,
+        height: 1.5,
+        fontWeight: FontWeight.w600,
+        color: tokens.paper,
+      ),
+    ),
     dividerTheme: DividerThemeData(color: tokens.line, thickness: 1, space: 1),
     dialogTheme: DialogThemeData(
       backgroundColor: tokens.paper,

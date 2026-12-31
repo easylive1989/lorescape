@@ -1,0 +1,13 @@
+<!-- 通知列的小圖示：系統只看形狀，所以是單色的山。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="320"
+    android:viewportHeight="320">
+    <path
+        android:pathData="M120,256 L14,256 L100,112 L136,170 L196,64 L306,256 L230,256"
+        android:strokeWidth="24"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

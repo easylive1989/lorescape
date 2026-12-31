@@ -5,7 +5,4 @@ abstract class OnboardingRepository {
   Future<OnboardingState> load();
 
   Future<void> markWelcomeDone();
-
-  /// Clears all flags so the user can replay the full onboarding.
-  Future<void> reset();
 }

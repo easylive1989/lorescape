@@ -5,6 +5,7 @@ import 'package:context_app/features/trip/domain/models/trip.dart';
 import 'package:context_app/features/trip/domain/repositories/trip_repository.dart';
 import 'package:context_app/features/visit/domain/models/place_choice.dart';
 import 'package:context_app/features/visit/domain/models/visit.dart';
+import 'package:context_app/features/visit/domain/models/visit_photo.dart';
 import 'package:context_app/features/visit/domain/repositories/visit_repository.dart';
 import 'package:context_app/features/visit/domain/services/active_trip.dart';
 import 'package:context_app/features/visit/domain/services/visit_photo_store.dart';
@@ -54,7 +55,12 @@ class VisitRecorder {
   Future<Visit> record(PlaceChoice place) => _enqueue(() async {
     final time = now();
     final all = await visits.getAll();
-    final tripId = await _activeTripId(all, time);
+    var tripId = await _activeTripId(all, time);
+    if (tripId == null) {
+      // 事先開好、今天正好開始的旅程，或在另一台手機上記到一半的那趟。
+      tripId = await _tripIdAt(all, time);
+      if (tripId != null) await setCurrentTripId(tripId);
+    }
 
     final placeId = place.placeId;
     final existing = _sameVisit(all, tripId, placeId, time);
@@ -71,6 +77,59 @@ class VisitRecorder {
     await visits.save(visit);
     return visit;
   });
+
+  /// 用以前拍的照片補記一個地點，歸到那段時間的旅程；沒有就開一趟新的。
+  Future<Visit> recordPast(
+    PlaceChoice place,
+    DateTime time,
+    List<VisitPhoto> photos,
+  ) => _enqueue(() async {
+    final all = await visits.getAll();
+    final tripId = await _tripIdAt(all, time);
+    final existing = _sameVisit(all, tripId, place.placeId, time);
+    final draft =
+        existing ??
+        Visit(
+          id: newId(),
+          name: '',
+          visitedAt: time,
+          updatedAt: now(),
+        ).withPlace(
+          name: place.name,
+          placeId: place.placeId,
+          address: place.address,
+          location: place.location,
+        );
+    final visit = draft
+        .copyWith(photos: [...draft.photos, ...photos], photosReviewed: false)
+        .withTripId(tripId ?? await _startTrip(draft));
+    await visits.save(visit);
+    return visit;
+  });
+
+  /// [time] 那時在哪一趟旅程裡；都不在時為 null。
+  Future<String?> _tripIdAt(List<Visit> all, DateTime time) async {
+    final activeId = await _activeTripId(all, now());
+    // 進行中的那趟先看：兩趟的日期重疊時，多半是指現在這趟。
+    final candidates = [...await trips.getAll()]
+      ..sort((a, b) => a.id == activeId ? -1 : (b.id == activeId ? 1 : 0));
+    for (final trip in candidates) {
+      final times = [
+        for (final visit in all)
+          if (visit.tripId == trip.id) visit.visitedAt,
+      ]..sort();
+      final first = trip.startDate ?? times.firstOrNull;
+      final last = times.lastOrNull ?? trip.startDate;
+      if (first == null || last == null) continue;
+      final end = trip.endDate;
+      final isBeforeEnd = end == null
+          ? time.difference(last) < kTripIdleLimit
+          : time.isBefore(DateTime(end.year, end.month, end.day + 1));
+      final startDay = DateTime(first.year, first.month, first.day);
+      if (!time.isBefore(startDay) && isBeforeEnd) return trip.id;
+    }
+    return null;
+  }
 
   Visit? _sameVisit(
     List<Visit> all,
@@ -208,16 +267,20 @@ class VisitRecorder {
   }
 
   Future<String> _startTrip(Visit first) async {
-    final time = now();
+    final time = first.visitedAt;
     final trip = Trip(
       id: newId(),
       name: _autoTripName(first),
       startDate: DateTime(time.year, time.month, time.day),
-      createdAt: time,
-      updatedAt: time,
+      createdAt: now(),
+      updatedAt: now(),
     );
     await trips.save(trip);
-    await setCurrentTripId(trip.id);
+    // 補記很久以前的旅程時，不能把它當成現在這趟。
+    final isRecent = now().difference(time) < kTripIdleLimit;
+    final hasCurrent =
+        await _activeTripId(await visits.getAll(), now()) != null;
+    if (isRecent && !hasCurrent) await setCurrentTripId(trip.id);
     return trip.id;
   }
 

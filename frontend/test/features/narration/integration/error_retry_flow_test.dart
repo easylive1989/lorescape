@@ -67,25 +67,31 @@ void main() {
         addTearDown(container.dispose);
 
         final controller = container.read(
-          narrationGenerationControllerProvider.notifier,
+          narrationGenerationControllerProvider(_place.id).notifier,
         );
 
         await controller.generate(place: _place, language: Language.english);
         expect(
-          container.read(narrationGenerationControllerProvider).hasError,
+          container
+              .read(narrationGenerationControllerProvider(_place.id))
+              .hasError,
           isTrue,
         );
         expect(await journey.getAll(), isEmpty);
 
         controller.reset();
         expect(
-          container.read(narrationGenerationControllerProvider).isIdle,
+          container
+              .read(narrationGenerationControllerProvider(_place.id))
+              .isIdle,
           isTrue,
         );
 
         await controller.generate(place: _place, language: Language.english);
 
-        final state = container.read(narrationGenerationControllerProvider);
+        final state = container.read(
+          narrationGenerationControllerProvider(_place.id),
+        );
         expect(state.isSuccess, isTrue);
         expect(state.content?.text, contains('recovery text'));
         expect(
@@ -128,12 +134,12 @@ void main() {
         addTearDown(container.dispose);
 
         final controller = container.read(
-          narrationGenerationControllerProvider.notifier,
+          narrationGenerationControllerProvider(_place.id).notifier,
         );
 
         await controller.generate(place: _place, language: Language.english);
         final errorState = container.read(
-          narrationGenerationControllerProvider,
+          narrationGenerationControllerProvider(_place.id),
         );
         expect(errorState.hasError, isTrue);
         expect(errorState.errorType?.isRetryable, isFalse);
@@ -144,7 +150,9 @@ void main() {
         await controller.generate(place: _place, language: Language.english);
 
         expect(
-          container.read(narrationGenerationControllerProvider).isSuccess,
+          container
+              .read(narrationGenerationControllerProvider(_place.id))
+              .isSuccess,
           isTrue,
         );
       },

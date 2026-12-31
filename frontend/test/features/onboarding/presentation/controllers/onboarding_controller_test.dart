@@ -32,20 +32,6 @@ void main() {
       expect(repo.markWelcomeDoneCalls, 1);
       expect(container.read(onboardingControllerProvider).welcomeDone, isTrue);
     });
-
-    test('given the user has finished onboarding, when resetAll is called, '
-        'then state returns to the default but stays hasLoaded', () async {
-      final repo = InMemoryOnboardingRepository(welcomeDone: true);
-      final container = _containerWith(repo);
-      await _ensureLoaded(container);
-
-      await container.read(onboardingControllerProvider.notifier).resetAll();
-
-      final state = container.read(onboardingControllerProvider);
-      expect(state.hasLoaded, isTrue);
-      expect(state.welcomeDone, isFalse);
-      expect(repo.resetCalls, 1);
-    });
   });
 }
 

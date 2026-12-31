@@ -36,8 +36,8 @@ abstract class TtsService {
   /// 設定語言
   Future<void> setLanguage(Language language);
 
-  /// 設定語速（0.0 - 1.0）
-  Future<void> setRate(double rate);
+  /// 設定語速的倍數，1 是平常的速度；下一次 [speak] 開始生效。
+  Future<void> setSpeed(double speed);
 
   /// 設定音量（0.0 - 1.0）
   Future<void> setVolume(double volume);

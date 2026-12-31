@@ -74,11 +74,12 @@ enum NarrationGenerationErrorType {
 
 /// Manages the narration generation flow on the config screen.
 ///
-/// Handles AI generation before navigating to the player screen.
+/// 每個地點各一份：關掉再去別的地方時，前一個還在寫的故事不能跑到這裡來。
 class NarrationGenerationController
-    extends AutoDisposeNotifier<NarrationGenerationState> {
+    extends AutoDisposeFamilyNotifier<NarrationGenerationState, String> {
   @override
-  NarrationGenerationState build() => const NarrationGenerationState();
+  NarrationGenerationState build(String placeId) =>
+      const NarrationGenerationState();
 
   /// Generates narration content for the given place and aspects.
   ///
@@ -89,6 +90,8 @@ class NarrationGenerationController
     required Language language,
     StoryHook? hook,
   }) async {
+    // 中途關掉畫面也要寫完存起來：額度已經用掉了。
+    final link = ref.keepAlive();
     final generationId = const Uuid().v4();
     final stopwatch = Stopwatch()..start();
     final usedHook = hook != null;
@@ -144,6 +147,8 @@ class NarrationGenerationController
           contentLength: 0,
         ),
       );
+    } finally {
+      link.close();
     }
   }
 

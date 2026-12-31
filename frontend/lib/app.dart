@@ -55,6 +55,7 @@ class LorescapeApp extends ConsumerWidget {
     // 在這裡用 ref.listen）見 syncBootstrapProvider 的說明。
     ref.watch(syncBootstrapProvider);
     ref.watch(visitSyncBootstrapProvider);
+    ref.watch(photoReminderBootstrapProvider);
 
     // Keep RevenueCat identified with the current user. When an anonymous
     // user signs in (id changes anonymous → permanent), this re-points the
@@ -74,7 +75,7 @@ class LorescapeApp extends ConsumerWidget {
     final pendingShare = ref.watch(shareIntentControllerProvider);
 
     return MaterialApp.router(
-      onGenerateTitle: (context) => 'name'.tr(),
+      onGenerateTitle: (context) => 'app.name'.tr(),
       debugShowCheckedModeBanner: false,
       theme: _lightTheme,
       darkTheme: _darkTheme,

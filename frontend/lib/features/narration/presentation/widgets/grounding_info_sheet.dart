@@ -1,9 +1,9 @@
-import 'package:context_app/app/config/app_colors.dart';
 import 'package:context_app/features/narration/domain/models/grounding_info.dart';
+import 'package:context_app/shared/widgets/lorescape/lorescape_widgets.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
-import 'package:context_app/shared/widgets/adaptive/adaptive_widgets.dart';
 
 /// Opens the Google Search grounding info as a modal bottom sheet.
 ///
@@ -13,13 +13,10 @@ import 'package:context_app/shared/widgets/adaptive/adaptive_widgets.dart';
 Future<void> showGroundingInfoSheet(
   BuildContext context, {
   required GroundingInfo grounding,
-}) {
-  return showAdaptiveModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (context) => GroundingInfoSheet(grounding: grounding),
-  );
-}
+}) => showPanel<void>(
+  context: context,
+  builder: (_) => GroundingInfoSheet(grounding: grounding),
+);
 
 class GroundingInfoSheet extends StatelessWidget {
   final GroundingInfo grounding;
@@ -27,40 +24,29 @@ class GroundingInfoSheet extends StatelessWidget {
   const GroundingInfoSheet({super.key, required this.grounding});
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return FractionallySizedBox(
-      heightFactor: 0.7,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Google 搜尋結果', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 12),
-            Expanded(
-              child: ListView(
-                children: [
-                  if (grounding.renderedContent != null)
-                    _SearchEntryPointView(
-                      renderedContent: grounding.renderedContent!,
-                    ),
-                  if (grounding.sources.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    Text('來源', style: theme.textTheme.titleSmall),
-                    const SizedBox(height: 8),
-                    ...grounding.sources.map(
-                      (source) => _SourceTile(source: source),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SectionTitle('narration.sources_title'.tr(), bottom: 6),
+      for (final (index, source) in grounding.sources.indexed)
+        LineRow(
+          icon: Icons.link,
+          title: source.title,
+          subtitle: Uri.tryParse(source.uri)?.host,
+          hasDivider: index > 0,
+          onTap: () => _open(source.uri),
         ),
-      ),
-    );
+      if (grounding.renderedContent case final content?) ...[
+        const SizedBox(height: 12),
+        _SearchEntryPointView(renderedContent: content),
+      ],
+    ],
+  );
+
+  static Future<void> _open(String link) async {
+    final uri = Uri.tryParse(link);
+    if (uri == null) return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 }
 
@@ -81,7 +67,7 @@ class _SearchEntryPointViewState extends State<_SearchEntryPointView> {
     super.initState();
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(AppColors.surfaceContainerHigh)
+      ..setBackgroundColor(Colors.transparent)
       ..setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: (request) {
@@ -100,29 +86,5 @@ class _SearchEntryPointViewState extends State<_SearchEntryPointView> {
   @override
   Widget build(BuildContext context) {
     return SizedBox(height: 96, child: WebViewWidget(controller: _controller));
-  }
-}
-
-class _SourceTile extends StatelessWidget {
-  final GroundingSource source;
-
-  const _SourceTile({required this.source});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(
-        Icons.link,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
-      title: Text(source.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(source.uri, maxLines: 1, overflow: TextOverflow.ellipsis),
-      onTap: () async {
-        final uri = Uri.tryParse(source.uri);
-        if (uri == null) return;
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      },
-    );
   }
 }

@@ -37,15 +37,6 @@ class OnboardingController extends Notifier<OnboardingState> {
     state = state.copyWith(hasLoaded: true, welcomeDone: true);
     await _repository.markWelcomeDone();
   }
-
-  /// Resets every flag so the user sees the welcome carousel again.
-  /// Used by "replay onboarding" in Settings.
-  Future<void> resetAll() async {
-    await _repository.reset();
-    // Preserve `hasLoaded=true` so the router doesn't treat the reset as
-    // "still booting" and block navigation.
-    state = const OnboardingState(hasLoaded: true, welcomeDone: false);
-  }
 }
 
 /// Overridden by the main app with a real [OnboardingRepository]. A late

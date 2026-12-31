@@ -64,7 +64,7 @@ class FakeTtsService implements TtsService {
   }
 
   @override
-  Future<void> setRate(double rate) async {}
+  Future<void> setSpeed(double speed) async {}
 
   @override
   Future<void> setVolume(double volume) async {}

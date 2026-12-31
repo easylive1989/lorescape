@@ -45,17 +45,17 @@ Future<void> _pump(WidgetTester tester, {required String at}) async {
   await tester.pump(const Duration(milliseconds: 10));
 }
 
-Future<void> _tapBack(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
+Future<void> _tapClose(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.close));
   await tester.pumpAndSettle();
 }
 
 void main() {
   setUpAll(initTestEnvironment);
 
-  group('NarrationScreen back button', () {
-    testWidgets('given the player was pushed from a trip, when the user taps '
-        'back, then they land back on that trip, not on the home screen', (
+  group('NarrationScreen close button', () {
+    testWidgets('given the player was pushed from a trip, when the user closes '
+        'it, then they land back on that trip, not on the home screen', (
       tester,
     ) async {
       await _pump(tester, at: '/trip/t1');
@@ -63,17 +63,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(NarrationScreen), findsOneWidget);
 
-      await _tapBack(tester);
+      await _tapClose(tester);
 
       expect(find.text('replay'), findsOneWidget);
       expect(find.text('home'), findsNothing);
     });
 
     testWidgets('given the player is the only route on the stack, when the '
-        'user taps back, then they land on the home screen', (tester) async {
+        'user closes it, then they land on the home screen', (tester) async {
       await _pump(tester, at: '/player');
 
-      await _tapBack(tester);
+      await _tapClose(tester);
 
       expect(find.text('home'), findsOneWidget);
     });

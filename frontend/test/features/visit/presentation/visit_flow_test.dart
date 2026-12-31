@@ -9,11 +9,19 @@ import 'package:context_app/features/trip/providers.dart';
 import 'package:context_app/features/visit/domain/models/visit.dart';
 import 'package:context_app/features/visit/domain/services/camera_session.dart';
 import 'package:context_app/features/visit/domain/services/photo_picker.dart';
+import 'package:context_app/features/visit/domain/services/photo_gallery.dart';
+import 'package:context_app/features/visit/presentation/review.dart';
+import 'package:context_app/features/visit/presentation/screens/footprints_screen.dart';
 import 'package:context_app/features/visit/presentation/screens/home_screen.dart';
+import 'package:context_app/features/visit/presentation/screens/import_photos_screen.dart';
+import 'package:context_app/features/visit/presentation/screens/unsorted_screen.dart';
+import 'package:context_app/features/journey/domain/services/place_coords_resolver.dart';
+import 'package:context_app/features/explore/domain/models/place_location.dart';
 import 'package:context_app/features/visit/presentation/screens/place_picker_screen.dart';
 import 'package:context_app/features/visit/presentation/screens/record_screen.dart';
 import 'package:context_app/features/visit/presentation/screens/trip_record_screen.dart';
 import 'package:context_app/features/visit/presentation/screens/visit_screen.dart';
+import 'package:context_app/features/visit/presentation/widgets/record_widgets.dart';
 import 'package:context_app/features/visit/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +30,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../fakes/fake_camera_session.dart';
+import '../../../fakes/fake_device_services.dart';
 import '../../../fakes/fake_location_service.dart';
 import '../../../fakes/fake_places_repository.dart';
 import '../../../fakes/fake_visit_photo_store.dart';
@@ -41,6 +50,7 @@ class _App {
   FakePhotoAnalyzer analyzer = FakePhotoAnalyzer();
   FakeCameraSession camera = FakeCameraSession();
   FakeLocationService location = FakeLocationService();
+  FakePhotoGallery gallery = FakePhotoGallery();
   FakePlacesRepository places = FakePlacesRepository(
     nearbyPlaces: [
       buildPlace(id: 'wiki:far', name: 'Lookout', latitude: 25.005),
@@ -70,6 +80,10 @@ class _App {
     }
     await pumpRouterApp(
       tester,
+      // 提示上的按鈕不會換行，要用實際的長度量。
+      translations: const {
+        'visit': {'add_note': '寫心得'},
+      },
       initialLocation: at,
       routes: [
         GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
@@ -81,13 +95,23 @@ class _App {
         ),
         GoRoute(
           path: '/visit/:id',
-          builder: (_, state) =>
-              VisitScreen(visitId: state.pathParameters['id']!),
+          builder: (_, state) => VisitScreen(
+            key: ValueKey(state.pathParameters['id']),
+            visitId: state.pathParameters['id']!,
+            review: state.extra as ReviewProgress?,
+          ),
         ),
+        GoRoute(
+          path: '/import',
+          builder: (_, state) =>
+              ImportPhotosScreen(photos: state.extra! as List<GalleryPhoto>),
+        ),
+        GoRoute(path: '/journey', builder: (_, _) => const FootprintsScreen()),
+        GoRoute(path: '/unsorted', builder: (_, _) => const UnsortedScreen()),
         GoRoute(
           path: '/trip/:id',
           builder: (_, state) =>
-              TripRecordScreen(tripId: state.pathParameters['id']),
+              TripRecordScreen(tripId: state.pathParameters['id']!),
         ),
         GoRoute(
           path: '/config',
@@ -117,11 +141,22 @@ class _App {
         cameraSessionFactoryProvider.overrideWithValue(() => camera),
         locationServiceProvider.overrideWithValue(location),
         placesRepositoryProvider.overrideWithValue(places),
+        photoGalleryProvider.overrideWithValue(gallery),
+        networkMonitorProvider.overrideWithValue(FakeNetworkMonitor()),
+        placeCoordsResolverProvider.overrideWithValue(_NoCoords()),
       ],
     );
     await tester.pumpAndSettle();
   }
 }
+
+class _NoCoords implements PlaceCoordsResolver {
+  @override
+  Future<Map<String, PlaceLocation>> resolve(Set<String> qids) async =>
+      const {};
+}
+
+Finder _keep(String photoId) => find.byKey(ValueKey('keep-$photoId'));
 
 Finder _shutter() => find.byKey(const Key('shutter'));
 
@@ -154,7 +189,7 @@ void main() {
 
     expect(find.text('Temple'), findsOneWidget);
     expect(find.text('visit.traveling_day'), findsOneWidget);
-    expect(find.text('visit.picked_for_you'), findsOneWidget);
+    expect(find.text('visit.recorded'), findsOneWidget);
     final visit = (await app.visits.getAll()).single;
     expect(visit.placeId, 'wiki:near');
     expect(visit.photos.map((photo) => photo.kept), [false, true]);
@@ -176,8 +211,8 @@ void main() {
     await _tap(tester, find.bySemanticsLabel('visit.last_photo'));
     final dropped = (await app.visits.getAll()).single.photos.first;
     expect(dropped.kept, isFalse);
-    await _tap(tester, find.byKey(ValueKey(dropped.id)));
-    await _tap(tester, find.text('visit.done'));
+    await _tap(tester, _keep(dropped.id));
+    await _tap(tester, find.text('visit.finish'));
     await _tap(tester, find.text('visit.done'));
 
     final photos = (await app.visits.getAll()).single.photos;
@@ -229,33 +264,13 @@ void main() {
     await _tap(tester, find.text('visit.record_here'));
     await _tap(tester, _shutter());
     await _tap(tester, find.bySemanticsLabel('visit.last_photo'));
+    await _tap(tester, find.byIcon(Icons.more_horiz));
     await _tap(tester, find.text('visit.delete'));
-    await _tap(tester, find.text('visit.delete').last);
+    await _tap(tester, find.text('visit.delete_confirm'));
 
     expect(find.byType(RecordScreen), findsNothing);
     expect(await app.visits.getAll(), isEmpty);
   });
-
-  testWidgets(
-    'given a new story was heard from the camera, when the user comes '
-    'back, then they can go on shooting and finish',
-    (tester) async {
-      final app = _App();
-      await app.pump(tester);
-      await _tap(tester, find.text('visit.record_here'));
-      await _tap(tester, find.text('visit.hear_story'));
-      await _tap(tester, find.text('story of Temple'));
-      Navigator.of(tester.element(find.text('replaying'))).pop();
-      await tester.pumpAndSettle();
-
-      expect(app.camera.isOpen, isTrue);
-      await _tap(tester, _shutter());
-      await _tap(tester, find.text('visit.done'));
-
-      expect(find.byType(RecordScreen), findsNothing);
-      expect((await app.visits.getAll()).single.photos, hasLength(1));
-    },
-  );
 
   testWidgets('given a new story was heard from a record, when the user comes '
       'back, then done still works', (tester) async {
@@ -266,11 +281,12 @@ void main() {
       visits: [buildVisit(placeId: 'wiki:1', location: buildPlace().location)],
     );
     await _tap(tester, find.text('Old Street'));
-    await _tap(tester, find.text('visit.story'));
+    await _tap(tester, find.byIcon(Icons.more_horiz));
+    await _tap(tester, find.text('visit.hear_story'));
     await _tap(tester, find.textContaining('story of'));
     Navigator.of(tester.element(find.text('replaying'))).pop();
     await tester.pumpAndSettle();
-    await _tap(tester, find.text('visit.done'));
+    await _tap(tester, find.text('visit.finish'));
 
     expect(find.byType(VisitScreen), findsNothing);
     expect((await app.visits.getAll()).single.photosReviewed, isTrue);
@@ -321,22 +337,6 @@ void main() {
       expect(scope.read(photosAwaitingPickProvider), isFalse);
     });
   }
-
-  testWidgets('given a photo was taken before the place was found, when it is '
-      'found later, then its story can be heard', (tester) async {
-    final app = _App();
-    app.places.delay = const Duration(seconds: 3);
-    await app.pump(tester);
-    await tester.tap(find.text('visit.record_here'));
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(_shutter());
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
-    await _tap(tester, find.text('visit.hear_story'));
-
-    expect(find.text('story of Temple'), findsOneWidget);
-  });
 
   testWidgets('given home is open, when the record button is tapped twice '
       'quickly, then only one camera opens', (tester) async {
@@ -455,12 +455,11 @@ void main() {
 
     await _tap(tester, find.text('visit.change_place'));
     await settleMapTimers(tester);
+    await _tap(tester, find.text('visit.own_name'));
     await tester.enterText(find.byType(TextField), 'Noodle shop');
     await tester.pumpAndSettle();
-    await _tap(tester, find.text('visit.here'));
+    await _tap(tester, find.text('visit.here').last);
     expect(find.text('Noodle shop'), findsOneWidget);
-    // 自己取名的地點沒有可靠來源，不提供故事。
-    expect(find.text('visit.hear_story'), findsNothing);
     await _tap(tester, find.text('visit.done'));
 
     final visit = (await app.visits.getAll()).single;
@@ -484,20 +483,6 @@ void main() {
     expect((await app.visits.getAll()).single.placeId, 'wiki:far');
   });
 
-  testWidgets('given a known place, when the user taps the story button in the '
-      'camera, then the place is recorded first and its story opens', (
-    tester,
-  ) async {
-    final app = _App();
-    await app.pump(tester);
-    await _tap(tester, find.text('visit.record_here'));
-    await _tap(tester, find.text('visit.hear_story'));
-
-    expect(find.text('story of Temple'), findsOneWidget);
-    expect(await app.visits.getAll(), hasLength(1));
-    expect(app.camera.isOpen, isFalse);
-  });
-
   testWidgets('given a record with picked photos, when the user brings one '
       'back, writes a note and taps done, then all of it is saved', (
     tester,
@@ -510,12 +495,11 @@ void main() {
         buildVisit(photos: [buildPhoto('a'), buildPhoto('b', kept: false)]),
       ],
     );
-    await _tap(tester, find.text('visit.review'));
-    expect(find.text('visit.picked_hint'), findsOneWidget);
+    await _tap(tester, find.text('visit.review_start'));
 
-    await _tap(tester, find.byKey(const ValueKey('b')));
+    await _tap(tester, _keep('b'));
     await tester.enterText(find.byType(TextField), 'Best light at four.');
-    await _tap(tester, find.text('visit.done'));
+    await _tap(tester, find.text('visit.finish_review'));
 
     final visit = (await app.visits.getAll()).single;
     expect(visit.photos.every((photo) => photo.kept), isTrue);
@@ -542,8 +526,9 @@ void main() {
     final app = _App();
     await app.pump(tester, trips: [buildTrip()], visits: [buildVisit()]);
     await _tap(tester, find.text('Old Street'));
+    await _tap(tester, find.byIcon(Icons.more_horiz));
     await _tap(tester, find.text('visit.delete'));
-    await _tap(tester, find.text('visit.delete').last);
+    await _tap(tester, find.text('visit.delete_confirm'));
 
     expect(await app.visits.getAll(), isEmpty);
     expect(find.text('Old Street'), findsNothing);
@@ -573,6 +558,123 @@ void main() {
     expect(find.text('replaying'), findsOneWidget);
   });
 
+  group('review after a trip', () {
+    testWidgets('given two places to go through, when the user finishes the '
+        'first, then the next opens, and the trip shows at the end', (
+      tester,
+    ) async {
+      final app = _App();
+      await app.pump(
+        tester,
+        trips: [buildTrip()],
+        visits: [
+          buildVisit(photos: [buildPhoto('a')]),
+          buildVisit(
+            id: 'visit-2',
+            name: 'Cafe',
+            visitedAt: DateTime(2024, 1, 3),
+            photos: [buildPhoto('b')],
+          ),
+        ],
+      );
+
+      await _tap(tester, find.text('visit.review_start'));
+      expect(find.text('Old Street'), findsOneWidget);
+      await _tap(tester, find.text('visit.finish_next'));
+      expect(find.text('Cafe'), findsOneWidget);
+      await _tap(tester, find.text('visit.finish_review'));
+      await settleMapTimers(tester);
+
+      expect(find.byType(TripRecordScreen), findsOneWidget);
+      expect(
+        (await app.visits.getAll()).every((visit) => visit.photosReviewed),
+        isTrue,
+      );
+    });
+  });
+
+  group('photos from the gallery', () {
+    testWidgets('given photos from two places, when the user picks them from '
+        'the camera, then each place becomes a record', (tester) async {
+      final app = _App()
+        ..gallery = FakePhotoGallery([
+          GalleryPhoto(path: '/1.jpg', takenAt: DateTime(2024, 5, 1, 9)),
+          GalleryPhoto(path: '/2.jpg', takenAt: DateTime(2024, 5, 1, 9, 5)),
+          GalleryPhoto(path: '/3.jpg', takenAt: DateTime(2024, 5, 1, 15)),
+        ]);
+      await app.pump(tester);
+      await _tap(tester, find.text('visit.record_here'));
+      await _tap(tester, find.bySemanticsLabel('visit.gallery'));
+      expect(find.byType(ImportPhotosScreen), findsOneWidget);
+      expect(find.textContaining('visit.photo_count'), findsNWidgets(2));
+
+      await _tap(tester, find.text('visit.import_action'));
+
+      final visits = await app.visits.getAll();
+      expect(
+        visits.map((visit) => visit.photos.length),
+        unorderedEquals([2, 1]),
+      );
+      expect(visits.every((visit) => visit.visitedAt.year == 2024), isTrue);
+    });
+
+    testWidgets('given nothing is picked, when the gallery closes, '
+        'then the camera is still open', (tester) async {
+      final app = _App();
+      await app.pump(tester);
+      await _tap(tester, find.text('visit.record_here'));
+      await _tap(tester, find.bySemanticsLabel('visit.gallery'));
+
+      expect(find.byType(RecordScreen), findsOneWidget);
+      expect(app.camera.isOpen, isTrue);
+    });
+  });
+
+  group('footprints', () {
+    testWidgets('given trips and loose records, when the user files the loose '
+        'ones, then they join that trip', (tester) async {
+      final app = _App();
+      await app.pump(
+        tester,
+        at: '/journey',
+        trips: [buildTrip()],
+        visits: [
+          buildVisit(location: buildPlace().location),
+          buildVisit(id: 'loose', tripId: null, name: 'Loose'),
+        ],
+      );
+      expect(find.text('Kyoto Adventure'), findsWidgets);
+
+      await _tap(tester, find.text('visit.unsorted'));
+      await _tap(tester, find.text('Loose'));
+      await _tap(tester, find.text('Kyoto Adventure'));
+      await _tap(tester, find.text('visit.put_in'));
+
+      final visits = await app.visits.getAll();
+      expect(visits.map((visit) => visit.tripId), ['trip-1', 'trip-1']);
+    });
+
+    testWidgets('given the footprints page, when the user adds a trip, '
+        'then it is listed', (tester) async {
+      final app = _App();
+      await app.pump(
+        tester,
+        at: '/journey',
+        trips: [buildTrip()],
+        visits: [buildVisit()],
+      );
+      await _tap(tester, find.text('visit.add_trip'));
+      await tester.enterText(find.byType(TextField), 'Lisbon');
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('visit.create_trip'));
+
+      expect(
+        (await app.trips.getAll()).map((trip) => trip.name),
+        contains('Lisbon'),
+      );
+    });
+  });
+
   group('trip page', () {
     Future<_App> openTrip(WidgetTester tester) async {
       final app = _App();
@@ -598,9 +700,6 @@ void main() {
       return app;
     }
 
-    ProviderContainer scope(WidgetTester tester) =>
-        ProviderScope.containerOf(tester.element(find.byType(Scaffold).last));
-
     testWidgets('given a trip with several days, when it is opened, '
         'then every stop is shown in order with the date range', (
       tester,
@@ -618,20 +717,20 @@ void main() {
         tester.getTopLeft(find.text('Old Street').last).dy,
         lessThan(tester.getTopLeft(find.text('Cafe').last).dy),
       );
-      expect(find.text('visit.replay'), findsOneWidget);
+      expect(find.byType(HeardStoryPill), findsOneWidget);
     });
 
-    testWidgets('given an old trip, when the user makes it current and then '
-        'ends it, then the current trip follows', (tester) async {
-      await openTrip(tester);
+    testWidgets('given a trip, when the user renames it, '
+        'then the new name shows on the page', (tester) async {
+      final app = await openTrip(tester);
 
       await _tap(tester, find.byIcon(Icons.more_horiz));
-      await _tap(tester, find.text('visit.start_trip'));
-      expect(scope(tester).read(currentTripIdProvider), 'trip-1');
+      await tester.enterText(find.byType(TextField), 'Kyoto in snow');
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('visit.done'));
 
-      await _tap(tester, find.byIcon(Icons.more_horiz));
-      await _tap(tester, find.text('visit.end_trip'));
-      expect(scope(tester).read(currentTripIdProvider), isNull);
+      expect(find.text('Kyoto in snow'), findsOneWidget);
+      expect((await app.trips.getAll()).single.name, 'Kyoto in snow');
     });
 
     testWidgets('given the delete dialog, when the user cancels, '
@@ -639,7 +738,7 @@ void main() {
       final app = await openTrip(tester);
       await _tap(tester, find.byIcon(Icons.more_horiz));
       await _tap(tester, find.text('visit.delete_trip'));
-      await _tap(tester, find.text('visit.cancel'));
+      await _tap(tester, find.text('visit.keep'));
 
       expect(await app.trips.getAll(), hasLength(1));
     });
@@ -649,14 +748,13 @@ void main() {
       final app = await openTrip(tester);
       await _tap(tester, find.byIcon(Icons.more_horiz));
       await _tap(tester, find.text('visit.delete_trip'));
-      await _tap(tester, find.text('trip.delete_confirm'));
+      await _tap(tester, find.text('visit.delete_confirm'));
 
       expect(await app.trips.getAll(), isEmpty);
       final visits = await app.visits.getAll();
       expect(visits.map((visit) => visit.tripId), [null, null]);
       expect((await app.journeys.getAll()).single.tripId, isNull);
       expect(find.byType(HomeScreen), findsOneWidget);
-      expect(find.text('trip.uncategorized'), findsOneWidget);
     });
   });
 }

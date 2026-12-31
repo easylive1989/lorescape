@@ -22,7 +22,6 @@ import 'package:vector_tile_renderer/vector_tile_renderer.dart'
     show ThemeReader;
 
 // Feature 公開介面：providers.dart 得 re-export 精選元件供他 feature 使用。
-export 'presentation/extensions/place_category_extension.dart';
 export 'presentation/widgets/lorescape_map.dart';
 
 // Infrastructure Providers
@@ -129,9 +128,6 @@ const double kMaxSearchRadiusMeters = 10000.0;
 /// 一個景點都搜不到，看起來像壞掉；給一個保底範圍。
 const double kMinSearchRadiusMeters = 500.0;
 
-/// 目前的搜尋關鍵字；空字串表示顯示附近地點模式
-final searchQueryProvider = StateProvider<String>((ref) => '');
-
 // Use Case Providers
 final searchNearbyPlacesUseCaseProvider = Provider<SearchNearbyPlacesUseCase>((
   ref,
@@ -150,53 +146,29 @@ final placesControllerProvider =
 class PlacesController extends AsyncNotifier<List<Place>> {
   @override
   Future<List<Place>> build() async {
-    final language = ref.watch(currentLanguageProvider);
-    final useCase = ref.read(searchNearbyPlacesUseCaseProvider);
-    final result = await useCase.execute(
-      language: language,
-      radius: kMaxSearchRadiusMeters,
-    );
+    return _loadNearbyPlaces(ref.watch(currentLanguageProvider));
+  }
+
+  Future<List<Place>> _loadNearbyPlaces(Language language) async {
+    final result = await ref
+        .read(searchNearbyPlacesUseCaseProvider)
+        .execute(language: language, radius: kMaxSearchRadiusMeters);
     ref.read(userLocationProvider.notifier).state = result.userLocation;
     return result.places;
   }
 
-  Future<List<Place>> _loadNearbyPlaces({double? radius}) async {
-    final language = ref.read(currentLanguageProvider);
-    final useCase = ref.read(searchNearbyPlacesUseCaseProvider);
-    final result = await useCase.execute(
-      language: language,
-      radius: radius ?? kMaxSearchRadiusMeters,
+  /// 重新找附近的地點，例如剛打開定位之後。
+  Future<void> refresh() async {
+    state = const AsyncValue.loading();
+    state = await AsyncValue.guard(
+      () => _loadNearbyPlaces(ref.read(currentLanguageProvider)),
     );
-    ref.read(userLocationProvider.notifier).state = result.userLocation;
-    return result.places;
-  }
-
-  Future<void> search(String query) async {
-    final language = ref.read(currentLanguageProvider);
-
-    if (query.isEmpty) {
-      state = const AsyncValue.loading();
-      state = await AsyncValue.guard(() => _loadNearbyPlaces());
-      return;
-    }
-
-    state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() async {
-      final repository = ref.read(placesRepositoryProvider);
-      return repository.searchPlaces(query, language: language);
-    });
-  }
-
-  /// 強制重新整理（忽略快取），可傳入新的搜尋半徑
-  Future<void> refresh({double? radius}) async {
-    state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => _loadNearbyPlaces(radius: radius));
   }
 
   /// 以地圖目前的可視範圍搜尋：中心取地圖中心，半徑取可視範圍換算值。
   ///
   /// 與 [refresh] 的差別是**不需要定位權限**——中心由呼叫端給，不去問
-  /// LocationService。使用者可以把地圖拖到任何地方再按重新整理。
+  /// LocationService。使用者可以把地圖拖到任何地方，再找那一帶的故事。
   Future<void> searchArea({
     required PlaceLocation center,
     required double radius,
@@ -219,18 +191,11 @@ class PlacesController extends AsyncNotifier<List<Place>> {
   }
 }
 
-/// 搜尋列的即時建議。查詢字串＋語言一起當 family key，`autoDispose` 讓離開
-/// 畫面後自動清掉——建議清單沒有跨畫面重用的價值。
-///
-/// 語言由呼叫端傳入，不讀 `currentLanguageProvider`——後者的初始值是作業
-/// 系統語言，不會自動跟 EasyLocalization 實際顯示的語言同步。
-final placeSuggestionsProvider = FutureProvider.autoDispose
-    .family<List<String>, ({String query, Language language})>((
-      ref,
-      key,
-    ) async {
-      final trimmed = key.query.trim();
-      if (trimmed.isEmpty) return const [];
-      final repository = ref.watch(placesRepositoryProvider);
-      return repository.suggestPlaceNames(trimmed, language: key.language);
+/// 用名字找地點，不需要定位。空字串沒有結果。
+final placeSearchProvider = FutureProvider.autoDispose
+    .family<List<Place>, String>((ref, query) async {
+      if (query.isEmpty) return const [];
+      return ref
+          .watch(placesRepositoryProvider)
+          .searchPlaces(query, language: ref.watch(currentLanguageProvider));
     });
