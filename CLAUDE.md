@@ -1,7 +1,7 @@
 # Lorescape 專案地圖
 
-Lorescape 是 AI 景點故事導覽 App：為使用者眼前的景點生成以 Wikipedia 等
-可信來源為本的故事，並以語音朗讀。Freemium + 訂閱制（RevenueCat）。
+Lorescape 是旅遊紀錄 App：旅途中記下地點、拍照，事後挑照片、寫心得；也能聽
+眼前景點的 AI 故事（以 Wikipedia 等可信來源為本，語音朗讀）。Freemium + 訂閱制（RevenueCat）。
 
 ## Repo 結構
 

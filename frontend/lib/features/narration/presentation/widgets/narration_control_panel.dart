@@ -145,7 +145,7 @@ class _ProgressBar extends StatelessWidget {
           ),
           FractionallySizedBox(
             widthFactor: value,
-            child: Container(height: trackHeight, color: palette.clay),
+            child: Container(height: trackHeight, color: palette.accentOnDark),
           ),
         ],
       ),
@@ -175,7 +175,9 @@ class _CircleControl extends StatelessWidget {
     final disabled = onPressed == null;
     return Material(
       color: filled
-          ? (disabled ? palette.clay.withValues(alpha: 0.5) : palette.clay)
+          ? (disabled
+                ? palette.accentOnDark.withValues(alpha: 0.5)
+                : palette.accentOnDark)
           : Colors.transparent,
       shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
@@ -187,7 +189,7 @@ class _CircleControl extends StatelessWidget {
           child: Icon(
             icon,
             size: size * 0.5,
-            color: filled ? const Color(0xFFFBF1E9) : palette.onDark,
+            color: filled ? palette.onAccentOnDark : palette.onDark,
           ),
         ),
       ),

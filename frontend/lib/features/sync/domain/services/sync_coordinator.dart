@@ -4,16 +4,22 @@ import 'package:context_app/features/journey/domain/models/journey_entry.dart';
 import 'package:context_app/features/sync/domain/models/sync_status.dart';
 import 'package:context_app/features/sync/domain/services/sync_engine.dart';
 import 'package:context_app/features/trip/domain/models/trip.dart';
+import 'package:context_app/features/visit/domain/models/visit.dart';
 import 'package:logging/logging.dart';
 
 /// Top-level driver that runs a full sync for every entity type.
 class SyncCoordinator {
-  SyncCoordinator({required this.journey, required this.trip});
+  SyncCoordinator({
+    required this.journey,
+    required this.trip,
+    required this.visit,
+  });
 
   static final _log = Logger('SyncCoordinator');
 
   final SyncEngine<JourneyEntry> journey;
   final SyncEngine<Trip> trip;
+  final SyncEngine<Visit> visit;
 
   bool _running = false;
 
@@ -29,7 +35,11 @@ class SyncCoordinator {
     }
     _running = true;
     try {
-      final results = await Future.wait([journey.fullSync(), trip.fullSync()]);
+      final results = await Future.wait([
+        journey.fullSync(),
+        trip.fullSync(),
+        visit.fullSync(),
+      ]);
       return SyncStatus(
         finishedAt: DateTime.now(),
         pushed: results.fold(0, (sum, r) => sum + r.pushed),

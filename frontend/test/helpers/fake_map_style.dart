@@ -12,7 +12,7 @@ import 'package:vector_tile_renderer/vector_tile_renderer.dart';
 /// `FlutterMap` 根本不會被建出來——於是任何「地圖上有什麼」的斷言都會失敗，
 /// 而且失敗訊息看起來像是元件寫錯，其實只是樣式沒載入。
 List<Override> fakeMapStyleOverrides() => [
-  mapStyleProvider.overrideWith((ref) async => fakeMapStyle()),
+  mapStyleProvider.overrideWith((ref, _) async => fakeMapStyle()),
   mapStyleVersionProvider.overrideWith((ref) async => 'test'),
 ];
 

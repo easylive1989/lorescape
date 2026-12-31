@@ -361,11 +361,7 @@ class _StepRow extends StatelessWidget {
                       color: tokens.clay,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
-                      Icons.check,
-                      size: 13,
-                      color: Color(0xFFFBF1E9),
-                    ),
+                    child: Icon(Icons.check, size: 13, color: tokens.onClay),
                   )
                 : Stack(
                     alignment: Alignment.center,

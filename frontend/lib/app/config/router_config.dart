@@ -18,6 +18,11 @@ import 'package:context_app/features/subscription/presentation/screens/subscript
 import 'package:context_app/features/trip/presentation/screens/trip_detail_screen.dart';
 import 'package:context_app/features/trip/presentation/screens/trip_edit_screen.dart';
 import 'package:context_app/features/trip/presentation/screens/trip_list_screen.dart';
+import 'package:context_app/features/visit/presentation/screens/home_screen.dart';
+import 'package:context_app/features/visit/presentation/screens/place_picker_screen.dart';
+import 'package:context_app/features/visit/presentation/screens/record_screen.dart';
+import 'package:context_app/features/visit/presentation/screens/trip_record_screen.dart';
+import 'package:context_app/features/visit/presentation/screens/visit_screen.dart';
 import 'package:context_app/shared/widgets/redirect_to_home.dart';
 
 class RouterConfig {
@@ -63,12 +68,37 @@ class RouterConfig {
         GoRoute(
           path: '/',
           name: 'home',
-          // 首頁就是探索地圖。用 NoTransitionPage：首頁幾乎只會是初始路徑
+          // 用 NoTransitionPage：首頁幾乎只會是初始路徑
           // 或 redirect 目的地，不需要自己的進場轉場。
           pageBuilder: (context, state) => NoTransitionPage<void>(
             key: state.pageKey,
-            child: ExploreScreen(initialQuery: state.uri.queryParameters['q']),
+            child: const HomeScreen(),
           ),
+        ),
+        GoRoute(
+          path: '/record',
+          name: 'record',
+          builder: (context, state) => const RecordScreen(),
+        ),
+        GoRoute(
+          path: '/place-picker',
+          name: 'place_picker',
+          redirect: (context, state) =>
+              state.extra is PlacePickerArgs ? null : '/',
+          builder: (context, state) =>
+              PlacePickerScreen(args: state.extra as PlacePickerArgs),
+        ),
+        GoRoute(
+          path: '/visit/:id',
+          name: 'visit',
+          builder: (context, state) =>
+              VisitScreen(visitId: state.pathParameters['id']!),
+        ),
+        GoRoute(
+          path: '/explore',
+          name: 'explore',
+          builder: (context, state) =>
+              ExploreScreen(initialQuery: state.uri.queryParameters['q']),
         ),
         GoRoute(
           path: '/journey',
@@ -163,6 +193,11 @@ class RouterConfig {
         GoRoute(
           path: '/trip/uncategorized',
           name: 'trip_uncategorized',
+          builder: (context, state) => const TripRecordScreen(),
+        ),
+        GoRoute(
+          path: '/trip/uncategorized/stories',
+          name: 'trip_uncategorized_stories',
           builder: (context, state) => const TripDetailScreen(),
         ),
         GoRoute(
@@ -170,8 +205,14 @@ class RouterConfig {
           name: 'trip_detail',
           builder: (context, state) {
             final id = state.pathParameters['id']!;
-            return TripDetailScreen(tripId: id);
+            return TripRecordScreen(tripId: id);
           },
+        ),
+        GoRoute(
+          path: '/trip/:id/stories',
+          name: 'trip_stories',
+          builder: (context, state) =>
+              TripDetailScreen(tripId: state.pathParameters['id']!),
         ),
       ],
       // A URL that matches no route (e.g. a malformed deep link like

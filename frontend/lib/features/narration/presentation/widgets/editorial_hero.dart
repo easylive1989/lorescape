@@ -14,10 +14,10 @@ const LinearGradient kEditorialHeroScrim = LinearGradient(
   begin: Alignment.topCenter,
   end: Alignment.bottomCenter,
   colors: [
-    Color(0x470F0B07),
-    Color(0x000F0B07),
-    Color(0x8C0F0B07),
-    Color(0xEB0F0B07),
+    Color(0x470A0A1C),
+    Color(0x000A0A1C),
+    Color(0x8C0A0A1C),
+    Color(0xEB0A0A1C),
   ],
   stops: [0.0, 0.28, 0.78, 1.0],
 );

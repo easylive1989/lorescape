@@ -30,16 +30,16 @@ void main() {
     });
 
     testWidgets(
-      'given the overlay header, when the screen loads, then the title and '
-      'the search field both sit at the shared masthead inset',
+      'given the overlay header, when the screen loads, then the title '
+      'clears the back button and the search field keeps the shared inset',
       (tester) async {
         await _givenExploreScreen(tester);
 
-        // 探索頁曾經自己複製一份 masthead，左緣漂移成 16、與故事／歷程兩頁
-        // 差 6px。改用共用 Masthead 後由 horizontalInset 統一，這裡鎖住它。
         expect(
           tester.getRect(find.text('explore.title')).left,
-          Masthead.horizontalInset,
+          greaterThan(
+            tester.getRect(find.byKey(const Key('floating-back'))).right,
+          ),
         );
         // 量搜尋列的藥丸外框，不是內層 TextField——後者還隔著放大鏡與內距。
         final searchPill = find
@@ -192,13 +192,10 @@ void main() {
 
     testWidgets('given the explore screen is shown, '
         'when looking at the top bar, '
-        'then the shelf, settings and refresh buttons are all present', (
-      tester,
-    ) async {
+        'then the back and refresh buttons are both present', (tester) async {
       await _givenExploreScreen(tester);
 
-      expect(find.byKey(const Key('explore-open-shelf')), findsOneWidget);
-      expect(find.byKey(const Key('explore-open-settings')), findsOneWidget);
+      expect(find.byKey(const Key('floating-back')), findsOneWidget);
       expect(find.byKey(const Key('explore-refresh')), findsOneWidget);
     });
 

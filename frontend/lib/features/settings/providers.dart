@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:context_app/features/settings/data/local_settings_preferences_repository.dart';
-import 'package:context_app/features/settings/domain/models/appearance_state.dart';
 import 'package:context_app/features/settings/domain/models/language.dart';
 import 'package:context_app/features/settings/domain/repositories/settings_preferences_repository.dart';
 import 'package:context_app/features/settings/presentation/controllers/settings_controller.dart';
@@ -51,13 +50,3 @@ final settingsControllerProvider =
     NotifierProvider<SettingsController, AsyncValue<void>>(
       SettingsController.new,
     );
-
-// ============================================================================
-// Appearance Providers (Field Journal theme)
-// ============================================================================
-
-/// Fixed Field Journal appearance (amber accent, sepia reading surface, sans
-/// headline). The appearance is no longer user-configurable.
-final appearanceProvider = Provider<AppearanceState>(
-  (ref) => const AppearanceState(),
-);

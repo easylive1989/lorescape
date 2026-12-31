@@ -6,6 +6,7 @@ import 'package:context_app/features/journey/providers.dart';
 import 'package:context_app/features/settings/providers.dart';
 import 'package:context_app/features/sync/providers.dart';
 import 'package:context_app/features/trip/providers.dart';
+import 'package:context_app/features/visit/providers.dart';
 import 'package:context_app/features/subscription/providers.dart';
 import 'package:context_app/shared/widgets/adaptive/adaptive_widgets.dart';
 import 'package:context_app/shared/widgets/journal/floating_back_button.dart';
@@ -91,7 +92,7 @@ class _UpgradeCard extends ConsumerWidget {
                 Icon(
                   isPremium ? Icons.diamond : Icons.diamond_outlined,
                   size: 30,
-                  color: tokens.claySoft,
+                  color: tokens.accentOnDark,
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -382,6 +383,7 @@ class _SyncGroup extends ConsumerWidget {
     }
     ref.invalidate(myJourneyProvider);
     ref.invalidate(tripsProvider);
+    ref.invalidate(visitsProvider);
   }
 }
 

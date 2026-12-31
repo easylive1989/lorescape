@@ -116,10 +116,10 @@ class _WelcomeStep extends StatelessWidget {
               end: Alignment.bottomCenter,
               stops: [0.0, 0.32, 0.66, 1.0],
               colors: [
-                Color(0x6B0F0B07),
-                Color(0x0D0F0B07),
-                Color(0x8C0F0B07),
-                Color(0xF20C0906),
+                Color(0x6B0A0A1C),
+                Color(0x0D0A0A1C),
+                Color(0x8C0A0A1C),
+                Color(0xF20A0A1C),
               ],
             ),
           ),
@@ -152,7 +152,7 @@ class _WelcomeStep extends StatelessWidget {
                   child: Text(
                     'onboarding.welcome.tagline'.tr(),
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: const Color(0xD1F7F1E6),
+                      color: const Color(0xD1F1F1FC),
                       height: 1.7,
                     ),
                   ),
@@ -524,7 +524,7 @@ class _CategoryTile extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 stops: [0.3, 1.0],
-                colors: [Color(0x000F0B07), Color(0xB80F0B07)],
+                colors: [Color(0x000A0A1C), Color(0xB80A0A1C)],
               ),
             ),
           ),
@@ -535,7 +535,7 @@ class _CategoryTile extends StatelessWidget {
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: const Color(0x57140C08),
+                color: const Color(0x570A0A1C),
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
               ),
@@ -689,7 +689,7 @@ class _ObDock extends StatelessWidget {
             end: Alignment.bottomCenter,
             stops: const [0.0, 0.5],
             colors: dark
-                ? [const Color(0x000C0906), const Color(0xD10B0805)]
+                ? [const Color(0x000A0A1C), const Color(0xD10A0A1C)]
                 : [palette.paper.withValues(alpha: 0), palette.paper],
           ),
         ),
@@ -740,7 +740,7 @@ class _FinishOverlay extends StatelessWidget {
           gradient: RadialGradient(
             center: const Alignment(0, -0.4),
             radius: 1.1,
-            colors: [const Color(0xFF34291F), palette.inkBg],
+            colors: [palette.inkBg3, palette.inkBg],
           ),
         ),
         child: Center(
@@ -749,7 +749,11 @@ class _FinishOverlay extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.diamond_outlined, size: 84, color: palette.clay),
+                Icon(
+                  Icons.diamond_outlined,
+                  size: 84,
+                  color: palette.accentOnDark,
+                ),
                 const SizedBox(height: 22),
                 Text(
                   'onboarding.finish.title'.tr(),
@@ -779,7 +783,9 @@ class _FinishOverlay extends StatelessWidget {
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.4,
-                        valueColor: AlwaysStoppedAnimation<Color>(palette.clay),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          palette.accentOnDark,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),

@@ -5,10 +5,10 @@ import 'package:context_app/app/config/lorescape_tokens.dart';
 import 'package:context_app/features/explore/domain/errors/location_error.dart';
 import 'package:context_app/features/explore/domain/models/place.dart';
 import 'package:context_app/features/explore/domain/models/place_location.dart';
-import 'package:context_app/features/explore/presentation/widgets/lorescape_map.dart';
 import 'package:context_app/features/explore/presentation/widgets/place_map_pin.dart';
 import 'package:context_app/features/explore/providers.dart';
 import 'package:context_app/features/settings/providers.dart';
+import 'package:context_app/shared/widgets/journal/floating_back_button.dart';
 import 'package:context_app/shared/widgets/journal/category_tag.dart';
 import 'package:context_app/shared/widgets/journal/glyph_thumb.dart';
 import 'package:context_app/shared/widgets/journal/masthead.dart';
@@ -199,8 +199,6 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           _MapTopOverlay(
             searchController: _searchController,
             onRefresh: _searchVisibleArea,
-            onOpenShelf: () => context.push('/journey'),
-            onOpenSettings: () => context.push('/settings'),
             onSearchChanged: (_) => setState(() {}),
             onSearchSubmitted: (value) {
               ref.read(searchQueryProvider.notifier).state = value;
@@ -215,6 +213,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 ? _clearSearch
                 : null,
           ),
+          const FloatingBackButton(),
           _MapCardsRail(state: placesState, onFocus: _focusOn),
           // 型別化 object pattern：僅在 error 為 LocationError 時比對成功，
           // 並把 error 綁成 LocationError（`when ... is` guard 不會提升型別）。
@@ -270,52 +269,6 @@ class _RefreshButton extends StatelessWidget {
         icon: Icons.refresh,
         iconColor: colorScheme.onPrimary,
         background: colorScheme.primary,
-        iconSize: 20,
-        onPressed: onPressed,
-      ),
-    );
-  }
-}
-
-class _ShelfButton extends StatelessWidget {
-  const _ShelfButton({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return Semantics(
-      key: const Key('explore-open-shelf'),
-      button: true,
-      label: 'explore.open_shelf'.tr(),
-      child: _CircleButton(
-        icon: Icons.menu_book_outlined,
-        iconColor: tokens.ink,
-        background: tokens.paperRaised,
-        iconSize: 20,
-        onPressed: onPressed,
-      ),
-    );
-  }
-}
-
-class _SettingsButton extends StatelessWidget {
-  const _SettingsButton({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return Semantics(
-      key: const Key('explore-open-settings'),
-      button: true,
-      label: 'explore.open_settings'.tr(),
-      child: _CircleButton(
-        icon: Icons.settings_outlined,
-        iconColor: tokens.ink,
-        background: tokens.paperRaised,
         iconSize: 20,
         onPressed: onPressed,
       ),
@@ -473,8 +426,6 @@ class _MapTopOverlay extends StatelessWidget {
   const _MapTopOverlay({
     required this.searchController,
     required this.onRefresh,
-    required this.onOpenShelf,
-    required this.onOpenSettings,
     required this.onSearchChanged,
     required this.onSearchSubmitted,
     required this.onSearchClear,
@@ -482,8 +433,6 @@ class _MapTopOverlay extends StatelessWidget {
 
   final TextEditingController searchController;
   final VoidCallback onRefresh;
-  final VoidCallback onOpenShelf;
-  final VoidCallback onOpenSettings;
   final ValueChanged<String> onSearchChanged;
   final ValueChanged<String> onSearchSubmitted;
   final VoidCallback? onSearchClear;
@@ -529,17 +478,19 @@ class _MapTopOverlay extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Masthead(
-                  title: 'explore.title'.tr(),
-                  // 地圖上不畫分隔線，靠漸層與底圖分隔。
-                  showRule: false,
-                  actions: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _ShelfButton(onPressed: onOpenShelf),
-                      const SizedBox(width: 8),
-                      _SettingsButton(onPressed: onOpenSettings),
-                    ],
+                Padding(
+                  // 讓出左上角返回鈕的位置，值的由來見 JourneyScreen。
+                  padding: const EdgeInsets.only(
+                    left:
+                        FloatingBackButton.leftInset +
+                        FloatingBackButton.size +
+                        8 -
+                        Masthead.horizontalInset,
+                  ),
+                  child: Masthead(
+                    title: 'explore.title'.tr(),
+                    // 地圖上不畫分隔線，靠漸層與底圖分隔。
+                    showRule: false,
                   ),
                 ),
                 const SizedBox(height: 12),

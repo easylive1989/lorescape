@@ -27,7 +27,7 @@ class TripCard extends StatelessWidget {
     final tokens = Theme.of(context).extension<LorescapeTokens>();
     final clay = tokens?.clay ?? colorScheme.primary;
     final clayDeep = context.tokens.clayDeep;
-    const onClay = Color(0xFFFBEFE7);
+    final onClay = context.tokens.onClay;
     final radius = context.tokens.rXl;
 
     return Material(
@@ -76,7 +76,7 @@ class TripCard extends StatelessWidget {
                         ),
                         child: Text(
                           'trip.current_badge'.tr(),
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: onClay,
                             fontSize: 10,
                             fontWeight: FontWeight.w700,

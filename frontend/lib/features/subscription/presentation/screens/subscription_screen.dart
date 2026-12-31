@@ -303,7 +303,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           gradient: RadialGradient(
             center: const Alignment(0, -1.05),
             radius: 1.2,
-            colors: [const Color(0xFF34291F), palette.inkBg],
+            colors: [palette.inkBgLift, palette.inkBg],
             stops: const [0, 0.72],
           ),
         ),
@@ -429,7 +429,7 @@ class _SubscribeButton extends StatelessWidget {
         onPressed: onPressed,
         style: FilledButton.styleFrom(
           backgroundColor: palette.clay,
-          foregroundColor: const Color(0xFFFBF1E9),
+          foregroundColor: palette.onClay,
           disabledBackgroundColor: palette.clay.withValues(alpha: 0.4),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(palette.rLg),
@@ -440,12 +440,12 @@ class _SubscribeButton extends StatelessWidget {
             ? const SizedBox.shrink()
             : const Icon(Icons.lock_outline, size: 18),
         label: isLoading
-            ? const SizedBox(
+            ? SizedBox(
                 width: 22,
                 height: 22,
                 child: AdaptiveProgressIndicator(
                   strokeWidth: 2,
-                  color: Color(0xFFFBF1E9),
+                  color: palette.onClay,
                 ),
               )
             : Text(label),

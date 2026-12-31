@@ -118,6 +118,10 @@ dependencies:
   firebase_app_check: 0.4.4+1
   marionette_flutter: ^0.6.0
 
+  # 旅程紀錄：App 內拍照、備份前壓縮照片（見 docs/adr/0011）
+  camera: ^0.12.2
+  flutter_image_compress: ^2.5.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

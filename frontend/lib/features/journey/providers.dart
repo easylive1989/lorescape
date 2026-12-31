@@ -10,6 +10,8 @@ import 'package:context_app/features/journey/domain/use_cases/backfill_journey_c
 import 'package:context_app/features/sync/providers.dart';
 import 'package:context_app/features/trip/domain/models/trip.dart';
 import 'package:context_app/features/trip/providers.dart';
+import 'package:context_app/features/visit/domain/models/visit.dart';
+import 'package:context_app/features/visit/providers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
@@ -23,6 +25,7 @@ final journeyRepositoryProvider = Provider<JourneyRepository>((ref) {
 });
 
 final myJourneyProvider = FutureProvider.autoDispose<List<JourneyEntry>>((ref) {
+  ref.watch(journeyChangesProvider);
   return ref.watch(journeyRepositoryProvider).getAll();
 });
 
@@ -30,6 +33,7 @@ final myJourneyProvider = FutureProvider.autoDispose<List<JourneyEntry>>((ref) {
 final allJourneyItemsProvider = FutureProvider.autoDispose<List<JourneyItem>>((
   ref,
 ) async {
+  ref.watch(journeyChangesProvider);
   final narrationEntries = await ref.watch(journeyRepositoryProvider).getAll();
 
   final items = <JourneyItem>[...narrationEntries.map(NarrationJourneyItem.new)]
@@ -84,19 +88,25 @@ final shelfGlobePinsProvider = Provider.autoDispose<List<GlobePin>>((ref) {
 
   final coordsByTrip = <String, List<LatLng>>{};
   final startedAtByTrip = <String, DateTime>{};
-  for (final entry in entries) {
+  void add(String? tripId, double? latitude, double? longitude, DateTime at) {
     // 未分類不是一趟旅程，不上地球。
-    final tripId = entry.tripId;
-    if (tripId == null) continue;
-    if (!tripNames.containsKey(tripId)) continue;
-    if (entry.place.latitude == null || entry.place.longitude == null) continue;
-    coordsByTrip
-        .putIfAbsent(tripId, () => [])
-        .add(LatLng(entry.place.latitude!, entry.place.longitude!));
+    if (tripId == null || !tripNames.containsKey(tripId)) return;
+    if (latitude == null || longitude == null) return;
+    coordsByTrip.putIfAbsent(tripId, () => []).add(LatLng(latitude, longitude));
     final startedAt = startedAtByTrip[tripId];
-    if (startedAt == null || entry.createdAt.isBefore(startedAt)) {
-      startedAtByTrip[tripId] = entry.createdAt;
+    if (startedAt == null || at.isBefore(startedAt)) {
+      startedAtByTrip[tripId] = at;
     }
+  }
+
+  for (final entry in entries) {
+    final place = entry.place;
+    add(entry.tripId, place.latitude, place.longitude, entry.createdAt);
+  }
+  for (final visit
+      in ref.watch(visitsProvider).valueOrNull ?? const <Visit>[]) {
+    final location = visit.location;
+    add(visit.tripId, location?.latitude, location?.longitude, visit.visitedAt);
   }
 
   // 排序只影響釘點的繪製順序，用旅程起點時間排，跟書架上的順序一致。

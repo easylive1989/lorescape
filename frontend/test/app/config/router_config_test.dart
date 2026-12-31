@@ -28,15 +28,25 @@ void main() {
 
   test('given the app router, '
       'when listing its top-level routes, '
-      'then the map is the home route and /map is gone', () {
+      'then the recording flow is registered and /map is gone', () {
     final paths = _routePaths();
-    expect(paths, containsAll(['/', '/settings']));
+    expect(
+      paths,
+      containsAll([
+        '/',
+        '/record',
+        '/place-picker',
+        '/visit/:id',
+        '/explore',
+        '/settings',
+      ]),
+    );
     expect(paths, isNot(contains('/map')));
   });
 
   test('given the bookshelf is part of the product again, '
       'when listing the router top-level routes, '
-      'then journey and all five trip routes are registered', () {
+      'then journey and all trip routes are registered', () {
     expect(
       _routePaths(),
       containsAll([
@@ -45,7 +55,9 @@ void main() {
         '/trip/edit',
         '/trip/edit/:id',
         '/trip/uncategorized',
+        '/trip/uncategorized/stories',
         '/trip/:id',
+        '/trip/:id/stories',
       ]),
     );
   });

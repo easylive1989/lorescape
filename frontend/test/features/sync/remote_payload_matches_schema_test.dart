@@ -13,6 +13,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/visit_test_data.dart';
+
 final _migrationsDir = Directory('../supabase/migrations');
 
 /// 從所有 migration 收集某張表目前的欄位名。
@@ -117,6 +119,16 @@ void main() {
       final missing = _payloadKeys(
         'lib/features/sync/data/supabase_trip_remote_data_source.dart',
       ).difference(_schemaColumns('trips'));
+
+      expect(missing, isEmpty);
+    });
+
+    test('given visits, when one is upserted, then every column in the payload '
+        'exists in the table', () {
+      final missing = {
+        ...buildVisit().toJson().keys,
+        'user_id',
+      }.difference(_schemaColumns('visits'));
 
       expect(missing, isEmpty);
     });

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:context_app/app/config/lorescape_tokens.dart';
 import 'package:context_app/core/utils/share_position_origin.dart';
 import 'package:context_app/features/journey/domain/models/journey_entry.dart';
 import 'package:context_app/features/journey/domain/models/journey_item.dart';
@@ -14,7 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:context_app/shared/widgets/adaptive/adaptive_widgets.dart';
 
-/// 顯示單一 Trip 的條目時間軸。
+/// 一趟旅程裡聽過的故事：翻閱、分享、搬到別趟、刪除。旅程本身的操作在旅程頁。
 ///
 /// 傳入 `tripId = null` 代表顯示「未分類」（tripId 為 null 的條目）。
 class TripDetailScreen extends ConsumerStatefulWidget {
@@ -165,9 +166,7 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
           AdaptiveIconButton(
             icon: const Icon(Icons.checklist),
             onPressed: _enterSelectionMode,
-          )
-        else if (!_isUncategorized)
-          _TripMenuButton(tripId: widget.tripId!),
+          ),
       ],
     );
   }
@@ -180,12 +179,12 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
           expanded: true,
           padding: const EdgeInsets.symmetric(vertical: 14),
           icon: _moving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 18,
                   height: 18,
                   child: AdaptiveProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: context.tokens.onClay,
                   ),
                 )
               : const Icon(Icons.drive_file_move_outlined),
@@ -245,97 +244,6 @@ class _NotebookLead extends StatelessWidget {
     return fmt.format(start ?? end!);
   }
 }
-
-class _TripMenuButton extends ConsumerWidget {
-  final String tripId;
-
-  const _TripMenuButton({required this.tripId});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final currentTripId = ref.watch(currentTripIdProvider);
-    final isCurrent = currentTripId == tripId;
-
-    return PopupMenuButton<_TripMenuAction>(
-      onSelected: (action) => _handleAction(context, ref, action, isCurrent),
-      itemBuilder: (context) => [
-        PopupMenuItem(
-          value: _TripMenuAction.setCurrent,
-          child: Text(
-            isCurrent ? 'trip.end_current'.tr() : 'trip.set_as_current'.tr(),
-          ),
-        ),
-        PopupMenuItem(
-          value: _TripMenuAction.edit,
-          child: Text('trip.edit_action'.tr()),
-        ),
-        PopupMenuItem(
-          value: _TripMenuAction.delete,
-          child: Text(
-            'trip.delete_action'.tr(),
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _handleAction(
-    BuildContext context,
-    WidgetRef ref,
-    _TripMenuAction action,
-    bool isCurrent,
-  ) async {
-    switch (action) {
-      case _TripMenuAction.setCurrent:
-        await ref
-            .read(currentTripIdProvider.notifier)
-            .setCurrentTripId(isCurrent ? null : tripId);
-      case _TripMenuAction.edit:
-        if (context.mounted) context.push('/trip/edit/$tripId');
-      case _TripMenuAction.delete:
-        final confirmed = await _confirmDelete(context);
-        if (!confirmed) return;
-        // 孤兒化：把屬於此 trip 的條目 tripId 清成 null，回到「未分類」。
-        await _orphanItemsOfTrip(ref, tripId);
-        await ref.read(tripRepositoryProvider).delete(tripId);
-        if (isCurrent) {
-          await ref.read(currentTripIdProvider.notifier).clear();
-        }
-        ref.invalidate(tripsProvider);
-        ref.invalidate(allJourneyItemsProvider);
-        if (context.mounted) context.pop();
-    }
-  }
-
-  Future<void> _orphanItemsOfTrip(WidgetRef ref, String tripId) async {
-    final journeyRepo = ref.read(journeyRepositoryProvider);
-    final journeyEntries = await journeyRepo.getAll();
-    await Future.wait([
-      for (final e in journeyEntries.where((e) => e.tripId == tripId))
-        journeyRepo.save(e.copyWithTripId(null)),
-    ]);
-  }
-
-  Future<bool> _confirmDelete(BuildContext context) async {
-    final result = await showAdaptiveAlertDialog<bool>(
-      context: context,
-      title: 'trip.delete_title'.tr(),
-      content: 'trip.delete_message'.tr(),
-      actions: [
-        AdaptiveDialogAction<bool>(label: 'trip.cancel'.tr(), result: false),
-        AdaptiveDialogAction<bool>(
-          label: 'trip.delete_confirm'.tr(),
-          isDestructive: true,
-          result: true,
-        ),
-      ],
-    );
-    return result ?? false;
-  }
-}
-
-enum _TripMenuAction { setCurrent, edit, delete }
 
 class _ItemsList extends ConsumerWidget {
   final AsyncValue<List<JourneyItem>> itemsAsync;
@@ -589,7 +497,11 @@ class _SelectableEntry extends StatelessWidget {
                       ),
                     ),
                     child: isSelected
-                        ? const Icon(Icons.check, color: Colors.white, size: 16)
+                        ? Icon(
+                            Icons.check,
+                            color: colorScheme.onPrimary,
+                            size: 16,
+                          )
                         : null,
                   ),
                 ),

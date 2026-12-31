@@ -303,7 +303,7 @@ class _DayCell extends StatelessWidget {
     final enabled = isEnabled(day);
     final Color textColor;
     if (isSel) {
-      textColor = const Color(0xFFFBF1E9);
+      textColor = cs.onPrimary;
     } else if (!enabled) {
       textColor = tokens?.lineStrong ?? cs.outline;
     } else {

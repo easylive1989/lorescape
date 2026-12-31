@@ -101,31 +101,34 @@ void main() {
       expect(pins.single.label, '2026 奧捷');
     });
 
-    test('given a trip whose stops are spread out, when the pin is built, '
-        'then it sits at their average position, not at any one stop', () async {
-      final pins = await _pinsOf(
-        [
-          _entry(
-            id: 'a',
-            tripId: 't1',
-            createdAt: DateTime(2026, 1, 1),
-            lat: 0,
-            lng: 10,
-          ),
-          _entry(
-            id: 'b',
-            tripId: 't1',
-            createdAt: DateTime(2026, 1, 5),
-            lat: 0,
-            lng: 20,
-          ),
-        ],
-        trips: [buildTrip(id: 't1')],
-      );
+    test(
+      'given a trip whose stops are spread out, when the pin is built, '
+      'then it sits at their average position, not at any one stop',
+      () async {
+        final pins = await _pinsOf(
+          [
+            _entry(
+              id: 'a',
+              tripId: 't1',
+              createdAt: DateTime(2026, 1, 1),
+              lat: 0,
+              lng: 10,
+            ),
+            _entry(
+              id: 'b',
+              tripId: 't1',
+              createdAt: DateTime(2026, 1, 5),
+              lat: 0,
+              lng: 20,
+            ),
+          ],
+          trips: [buildTrip(id: 't1')],
+        );
 
-      expect(pins.single.coordinate.latitude, closeTo(0, 1e-6));
-      expect(pins.single.coordinate.longitude, closeTo(15, 1e-6));
-    });
+        expect(pins.single.coordinate.latitude, closeTo(0, 1e-6));
+        expect(pins.single.coordinate.longitude, closeTo(15, 1e-6));
+      },
+    );
 
     test('given stops on both sides of the antimeridian, when the pin is '
         'built, then it stays between them instead of flipping to the far '
@@ -248,7 +251,10 @@ void main() {
             lng: 2,
           ),
         ],
-        trips: [buildTrip(id: 't-late'), buildTrip(id: 't-early')],
+        trips: [
+          buildTrip(id: 't-late'),
+          buildTrip(id: 't-early'),
+        ],
       );
 
       expect(pins.map((p) => p.id), ['t-early', 't-late']);

@@ -92,7 +92,6 @@ class PlaceMapPin extends StatelessWidget {
   /// 設計稿的 30×30；[markerSize] 供 `Marker` 設定尺寸時共用。
   static const double markerSize = 30;
 
-  static const Color _stroke = Color(0xFFFBF1E9);
   static const Color _urban = Color(0xFF6A4A2F);
 
   /// 設計稿只替 urban 與 heritage 指定了顏色，其餘沿用 clay。
@@ -118,7 +117,7 @@ class PlaceMapPin extends StatelessWidget {
           height: markerSize,
           decoration: BoxDecoration(
             color: _fill(tokens),
-            border: Border.all(color: _stroke, width: 2.5),
+            border: Border.all(color: tokens.onClay, width: 2.5),
             borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(markerSize),
               topRight: Radius.circular(markerSize),
@@ -138,8 +137,8 @@ class PlaceMapPin extends StatelessWidget {
               child: Container(
                 width: 9,
                 height: 9,
-                decoration: const BoxDecoration(
-                  color: _stroke,
+                decoration: BoxDecoration(
+                  color: tokens.onClay,
                   shape: BoxShape.circle,
                 ),
               ),

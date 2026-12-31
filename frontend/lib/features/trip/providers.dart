@@ -4,6 +4,7 @@ import 'package:context_app/features/sync/providers.dart';
 import 'package:context_app/features/trip/domain/models/trip.dart';
 import 'package:context_app/features/trip/domain/repositories/trip_repository.dart';
 import 'package:context_app/features/trip/presentation/controllers/current_trip_notifier.dart';
+import 'package:context_app/features/visit/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // Feature 公開介面：journey 頁面重用的 trip widgets。
@@ -49,7 +50,7 @@ final journeyItemsForTripProvider = FutureProvider.autoDispose
       }).toList();
     });
 
-/// 計算每個 trip 與未分類群組的條目數。
+/// 計算每個 trip 與未分類群組的條目數（記下的地點與聽過的故事）。
 ///
 /// 回傳 map 的 key：`null` 代表未分類，其他為 trip id。
 final tripItemCountsProvider = FutureProvider.autoDispose<Map<String?, int>>((
@@ -62,6 +63,10 @@ final tripItemCountsProvider = FutureProvider.autoDispose<Map<String?, int>>((
       NarrationJourneyItem(:final entry) => entry.tripId,
     };
     counts[tripId] = (counts[tripId] ?? 0) + 1;
+  }
+  final visits = ref.watch(visitsProvider).valueOrNull ?? const [];
+  for (final visit in visits) {
+    counts[visit.tripId] = (counts[visit.tripId] ?? 0) + 1;
   }
   return counts;
 });

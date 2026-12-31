@@ -1,4 +1,3 @@
-import 'package:context_app/app/config/app_colors.dart';
 import 'package:context_app/features/trip/domain/models/trip.dart';
 import 'package:context_app/features/trip/providers.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -79,7 +78,9 @@ class _MoveToTripSheet extends ConsumerWidget {
                   padding: const EdgeInsets.all(20),
                   child: Text(
                     '${'trip.load_error'.tr()}: $e',
-                    style: const TextStyle(color: AppColors.error),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
                 ),
               ),
@@ -145,18 +146,16 @@ class _MoveOption extends StatelessWidget {
     return ListTile(
       leading: Icon(
         icon,
-        color: selected ? AppColors.primary : colorScheme.onSurfaceVariant,
+        color: selected ? colorScheme.primary : colorScheme.onSurfaceVariant,
       ),
       title: Text(
         label,
         style: TextStyle(
-          color: selected ? AppColors.primary : colorScheme.onSurface,
+          color: selected ? colorScheme.primary : colorScheme.onSurface,
           fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
         ),
       ),
-      trailing: selected
-          ? const Icon(Icons.check, color: AppColors.primary)
-          : null,
+      trailing: selected ? Icon(Icons.check, color: colorScheme.primary) : null,
       onTap: onTap,
     );
   }

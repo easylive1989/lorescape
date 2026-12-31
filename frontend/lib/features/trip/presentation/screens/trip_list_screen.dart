@@ -1,4 +1,3 @@
-import 'package:context_app/app/config/app_colors.dart';
 import 'package:context_app/features/trip/providers.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -39,7 +38,7 @@ class TripListScreen extends ConsumerWidget {
         error: (error, _) => Center(
           child: Text(
             '${'trip.load_error'.tr()}: $error',
-            style: const TextStyle(color: AppColors.error),
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         ),
       ),

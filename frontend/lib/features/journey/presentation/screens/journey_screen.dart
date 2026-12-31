@@ -97,7 +97,15 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(left: _mastheadBackInset),
-                    child: Masthead(title: 'journey.title'.tr()),
+                    child: Masthead(
+                      title: 'journey.title'.tr(),
+                      actions: IconButton(
+                        key: const Key('journey-find-stories'),
+                        tooltip: 'journey.find_stories'.tr(),
+                        onPressed: () => context.push('/explore'),
+                        icon: const Icon(Icons.travel_explore_outlined),
+                      ),
+                    ),
                   ),
                   const _CurrentTripBanner(),
                 ],

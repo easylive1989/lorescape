@@ -5,24 +5,23 @@ import 'package:context_app/features/analytics/providers.dart';
 import 'package:context_app/features/auth/domain/models/auth_user.dart';
 import 'package:context_app/features/auth/providers.dart';
 import 'package:context_app/features/onboarding/providers.dart';
-import 'package:context_app/features/settings/domain/models/appearance_state.dart';
-import 'package:context_app/features/settings/providers.dart';
 import 'package:context_app/features/share/providers.dart';
 import 'package:context_app/features/subscription/providers.dart';
 import 'package:context_app/features/sync/providers.dart';
+import 'package:context_app/features/visit/providers.dart';
 import 'package:context_app/shared/widgets/adaptive/adaptive_widgets.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Builds the Field Journal [ThemeData] for the given appearance [state].
-ThemeData lorescapeThemeFor(AppearanceState state) {
-  final tokens = LorescapeTokens.forAppearance(
-    accent: state.accent,
-    reading: state.reading,
-  );
-  return buildLorescapeTheme(tokens: tokens, headlineFont: state.headlineFont);
-}
+final ThemeData _lightTheme = buildLorescapeTheme(
+  tokens: LorescapeTokens.light,
+  brightness: Brightness.light,
+);
+final ThemeData _darkTheme = buildLorescapeTheme(
+  tokens: LorescapeTokens.dark,
+  brightness: Brightness.dark,
+);
 
 /// Main application widget using go_router for navigation.
 ///
@@ -55,6 +54,7 @@ class LorescapeApp extends ConsumerWidget {
     // journey 與 trip 的同步。session 一有效就跑 full sync，細節（為什麼不是
     // 在這裡用 ref.listen）見 syncBootstrapProvider 的說明。
     ref.watch(syncBootstrapProvider);
+    ref.watch(visitSyncBootstrapProvider);
 
     // Keep RevenueCat identified with the current user. When an anonymous
     // user signs in (id changes anonymous → permanent), this re-points the
@@ -72,14 +72,13 @@ class LorescapeApp extends ConsumerWidget {
     // 的解析程式碼保留，日後要復活需先決定新的落點。
 
     final pendingShare = ref.watch(shareIntentControllerProvider);
-    final appearance = ref.watch(appearanceProvider);
-    final theme = lorescapeThemeFor(appearance);
 
     return MaterialApp.router(
       onGenerateTitle: (context) => 'name'.tr(),
       debugShowCheckedModeBanner: false,
-      theme: theme,
-      themeMode: ThemeMode.light,
+      theme: _lightTheme,
+      darkTheme: _darkTheme,
+      themeMode: ThemeMode.system,
       locale: context.locale,
       supportedLocales: context.supportedLocales,
       localizationsDelegates: context.localizationDelegates,

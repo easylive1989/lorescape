@@ -8,6 +8,9 @@ import 'package:context_app/features/sync/data/supabase_journey_remote_data_sour
 import 'package:context_app/features/sync/data/supabase_trip_remote_data_source.dart';
 import 'package:context_app/features/sync/data/syncing_journey_repository.dart';
 import 'package:context_app/features/sync/data/syncing_trip_repository.dart';
+import 'package:context_app/features/sync/data/hive_visit_repository.dart';
+import 'package:context_app/features/sync/data/supabase_visit_remote_data_source.dart';
+import 'package:context_app/features/sync/data/syncing_visit_repository.dart';
 import 'package:context_app/features/sync/domain/services/remote_sync_data_source.dart';
 import 'package:context_app/features/sync/domain/models/sync_status.dart';
 import 'package:context_app/features/sync/domain/services/sync_coordinator.dart';
@@ -15,6 +18,9 @@ import 'package:context_app/features/sync/domain/services/sync_engine.dart';
 import 'package:context_app/features/sync/domain/services/sync_session.dart';
 import 'package:context_app/features/trip/domain/models/trip.dart';
 import 'package:context_app/features/trip/domain/repositories/trip_repository.dart';
+import 'package:context_app/features/visit/domain/models/visit.dart';
+import 'package:context_app/features/visit/domain/repositories/visit_repository.dart';
+import 'package:context_app/features/visit/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -117,12 +123,20 @@ final localTripRepositoryProvider = Provider<HiveTripRepository>((ref) {
   return HiveTripRepository(currentUserId: () => _localOwnerId(ref));
 });
 
-/// 需要做擁有者維護的本機儲存。認領與清空都要兩個 box 一起動，漏掉一個就
+final localVisitRepositoryProvider = Provider<HiveVisitRepository>((ref) {
+  return HiveVisitRepository(
+    currentUserId: () => _localOwnerId(ref),
+    onCleared: () => ref.read(visitPhotoStoreProvider).deleteAll(),
+  );
+});
+
+/// 需要做擁有者維護的本機儲存。認領與清空都要全部的 box 一起動，漏掉一個就
 /// 會出現「旅程還在、記錄不見」這種半套狀態。
 final localOwnershipStoresProvider = Provider<List<LocalOwnershipStore>>((ref) {
   return [
     ref.watch(localJourneyRepositoryProvider),
     ref.watch(localTripRepositoryProvider),
+    ref.watch(localVisitRepositoryProvider),
   ];
 });
 
@@ -143,6 +157,12 @@ final tripRemoteDataSourceProvider = Provider<RemoteSyncDataSource<Trip>>((
   ref,
 ) {
   return SupabaseTripRemoteDataSource(ref.watch(supabaseClientProvider));
+});
+
+final visitRemoteDataSourceProvider = Provider<RemoteSyncDataSource<Visit>>((
+  ref,
+) {
+  return SupabaseVisitRemoteDataSource(ref.watch(supabaseClientProvider));
 });
 
 // ---------------------------------------------------------------------------
@@ -177,15 +197,33 @@ final tripSyncEngineProvider = Provider<SyncEngine<Trip>>((ref) {
   );
 });
 
+final visitSyncEngineProvider = Provider<SyncEngine<Visit>>((ref) {
+  final local = ref.watch(localVisitRepositoryProvider);
+  return SyncEngine<Visit>(
+    descriptor: SyncEntityDescriptor<Visit>(
+      name: 'visit',
+      idOf: (v) => v.id,
+      updatedAtOf: (v) => v.updatedAt,
+    ),
+    remote: ref.watch(visitRemoteDataSourceProvider),
+    loadLocal: local.getAll,
+    saveLocal: local.save,
+  );
+});
+
 // ---------------------------------------------------------------------------
 // Public repositories — wrapped versions used by feature providers.
 // ---------------------------------------------------------------------------
+
+/// 每存或刪一則故事就加一。首頁一直都在，不能再指望重進頁面時自然重讀。
+final journeyChangesProvider = StateProvider<int>((ref) => 0);
 
 final syncingJourneyRepositoryProvider = Provider<JourneyRepository>((ref) {
   return SyncingJourneyRepository(
     local: ref.watch(localJourneyRepositoryProvider),
     engine: ref.watch(journeySyncEngineProvider),
     session: () => ref.read(syncSessionProvider),
+    onChanged: () => ref.read(journeyChangesProvider.notifier).state++,
   );
 });
 
@@ -193,6 +231,14 @@ final syncingTripRepositoryProvider = Provider<TripRepository>((ref) {
   return SyncingTripRepository(
     local: ref.watch(localTripRepositoryProvider),
     engine: ref.watch(tripSyncEngineProvider),
+    session: () => ref.read(syncSessionProvider),
+  );
+});
+
+final syncingVisitRepositoryProvider = Provider<VisitRepository>((ref) {
+  return SyncingVisitRepository(
+    local: ref.watch(localVisitRepositoryProvider),
+    engine: ref.watch(visitSyncEngineProvider),
     session: () => ref.read(syncSessionProvider),
   );
 });
@@ -205,5 +251,6 @@ final syncCoordinatorProvider = Provider<SyncCoordinator>((ref) {
   return SyncCoordinator(
     journey: ref.watch(journeySyncEngineProvider),
     trip: ref.watch(tripSyncEngineProvider),
+    visit: ref.watch(visitSyncEngineProvider),
   );
 });

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:context_app/app/config/lorescape_tokens.dart';
+import 'package:context_app/app/config/theme_config.dart';
 import 'package:context_app/shared/widgets/page_dots.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -329,8 +330,19 @@ class _NotebookPagerState extends State<NotebookPager>
     return page < _index ? -180 : 0;
   }
 
+  /// 手記是一本實體的紙本：紙色固定是米白，字色就不能跟著深色主題變淺。
+  static final ThemeData _paperTheme = buildLorescapeTheme(
+    tokens: LorescapeTokens.light,
+    brightness: Brightness.light,
+  );
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Theme(
+    data: _paperTheme.copyWith(platform: Theme.of(context).platform),
+    child: Builder(builder: _buildPager),
+  );
+
+  Widget _buildPager(BuildContext context) {
     if (widget.pages.isEmpty) return const SizedBox.shrink();
 
     // 只 build 看得到的幾頁，整疊都掛上去沒有意義。分三群，由底往上疊：
@@ -1043,13 +1055,13 @@ class _ReplayIconButton extends StatelessWidget {
           onTap: onTap,
           customBorder: const CircleBorder(),
           highlightColor: tokens.clayDeep,
-          child: const SizedBox(
+          child: SizedBox(
             width: 34,
             height: 34,
             child: Icon(
               Icons.play_arrow_rounded,
               size: 20,
-              color: Color(0xFFFBF1E9),
+              color: tokens.onClay,
             ),
           ),
         ),
