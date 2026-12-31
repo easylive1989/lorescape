@@ -1,3 +1,4 @@
+import 'package:context_app/core/utils/wall_clock.dart';
 import 'package:context_app/features/journey/domain/models/journey_entry.dart';
 import 'package:context_app/features/trip/domain/models/trip.dart';
 import 'package:context_app/features/visit/domain/models/visit.dart';
@@ -47,7 +48,7 @@ class StoryStop extends RecordStop {
   String get id => entry.id;
 
   @override
-  DateTime get time => _wallClock(entry.createdAt);
+  DateTime get time => wallClock(entry.createdAt);
 
   @override
   String get name => entry.place.name;
@@ -204,19 +205,6 @@ List<TripRecord> buildTripRecords({
     return b.lastActivity.compareTo(a.lastActivity);
   });
 }
-
-/// 故事的時間上傳時沒帶時區，從雲端拿回來會是「數字對、但標成 UTC」。照數字
-/// 當本地時間讀，跟紀錄排在一起才不會差八小時。
-DateTime _wallClock(DateTime time) => time.isUtc
-    ? DateTime(
-        time.year,
-        time.month,
-        time.day,
-        time.hour,
-        time.minute,
-        time.second,
-      )
-    : time;
 
 bool _sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;

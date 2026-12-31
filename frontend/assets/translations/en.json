@@ -435,6 +435,7 @@
     "save_failed": "Not saved. Try again",
     "here": "This is it",
     "own_name": "None of these? Name it yourself",
+    "share_failed": "Couldn't share this trip. Try again",
     "nearby_error": "Couldn't load nearby sights. Give it a name, or try again",
     "nearby_empty": "No sights found nearby. Give it a name",
     "meters": "{} m",

@@ -51,7 +51,7 @@ class SyncEngine<T> {
   final Future<void> Function(T item) saveLocal;
 
   /// 重讀本機最新的一份。抓遠端要一段時間，期間使用者可能又改過或刪掉了，
-  /// 給了它就不會把舊的一份推上去。
+  /// 給了它，就不會把舊的一份推上去，也不會用遠端的蓋掉剛改的。
   final Future<T?> Function(String id)? findLocal;
 
   /// 目前的帳號。同步到一半換了人就停手，否則會把上一個人的資料存進、或推給
@@ -89,6 +89,14 @@ class SyncEngine<T> {
     for (final item in result.toApplyLocally) {
       if (switched()) break;
       try {
+        final current = await findLocal?.call(descriptor.idOf(item));
+        if (current != null &&
+            !descriptor
+                .updatedAtOf(item)
+                .isAfter(descriptor.updatedAtOf(current))) {
+          continue;
+        }
+        if (switched()) break;
         await saveLocal(item);
         pulled++;
       } catch (e, stack) {

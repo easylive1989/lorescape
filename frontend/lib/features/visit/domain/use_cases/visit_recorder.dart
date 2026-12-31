@@ -163,10 +163,17 @@ class VisitRecorder {
     final visit = await visits.getById(id);
     if (visit == null) return;
     await visits.delete(id);
-    for (final photo in visit.photos) {
+    // 併過地點的紀錄若被另一台手機傳回來，兩筆會指到同一批照片；還有人用的
+    // 檔案不能刪。
+    final shared = {
+      for (final other in await visits.getAll())
+        for (final photo in other.photos) photo.id,
+    };
+    final unused = visit.photos.where((photo) => !shared.contains(photo.id));
+    for (final photo in unused) {
       await photos.delete(photo.id);
     }
-    final remotePaths = [for (final photo in visit.photos) ?photo.remotePath];
+    final remotePaths = [for (final photo in unused) ?photo.remotePath];
     final remote = photoRemote?.call();
     if (remote != null && remotePaths.isNotEmpty) {
       // 刪不掉雲端的檔案（多半是離線）不影響使用者看到的結果。

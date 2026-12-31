@@ -92,8 +92,13 @@ class _App {
         GoRoute(
           path: '/config',
           name: 'config',
-          builder: (_, state) =>
-              Scaffold(body: Text('story of ${(state.extra! as Place).name}')),
+          // 跟真的選故事頁一樣，選好後用播放頁換掉自己。
+          builder: (context, state) => Scaffold(
+            body: TextButton(
+              onPressed: () => context.pushReplacementNamed('player'),
+              child: Text('story of ${(state.extra! as Place).name}'),
+            ),
+          ),
         ),
         GoRoute(
           path: '/player',
@@ -229,6 +234,95 @@ void main() {
 
     expect(find.byType(RecordScreen), findsNothing);
     expect(await app.visits.getAll(), isEmpty);
+  });
+
+  testWidgets(
+    'given a new story was heard from the camera, when the user comes '
+    'back, then they can go on shooting and finish',
+    (tester) async {
+      final app = _App();
+      await app.pump(tester);
+      await _tap(tester, find.text('visit.record_here'));
+      await _tap(tester, find.text('visit.hear_story'));
+      await _tap(tester, find.text('story of Temple'));
+      Navigator.of(tester.element(find.text('replaying'))).pop();
+      await tester.pumpAndSettle();
+
+      expect(app.camera.isOpen, isTrue);
+      await _tap(tester, _shutter());
+      await _tap(tester, find.text('visit.done'));
+
+      expect(find.byType(RecordScreen), findsNothing);
+      expect((await app.visits.getAll()).single.photos, hasLength(1));
+    },
+  );
+
+  testWidgets('given a new story was heard from a record, when the user comes '
+      'back, then done still works', (tester) async {
+    final app = _App();
+    await app.pump(
+      tester,
+      trips: [buildTrip()],
+      visits: [buildVisit(placeId: 'wiki:1', location: buildPlace().location)],
+    );
+    await _tap(tester, find.text('Old Street'));
+    await _tap(tester, find.text('visit.story'));
+    await _tap(tester, find.textContaining('story of'));
+    Navigator.of(tester.element(find.text('replaying'))).pop();
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('visit.done'));
+
+    expect(find.byType(VisitScreen), findsNothing);
+    expect((await app.visits.getAll()).single.photosReviewed, isTrue);
+  });
+
+  testWidgets('given a photo is still being taken, when the user taps done, '
+      'then it is saved before the camera closes', (tester) async {
+    final app = _App()..camera = FakeCameraSession(shutterDelay: 500);
+    await app.pump(tester);
+    await _tap(tester, find.text('visit.record_here'));
+    await tester.tap(_shutter());
+    await tester.tap(find.text('visit.done'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+
+    expect(find.byType(RecordScreen), findsNothing);
+    expect((await app.visits.getAll()).single.photos, hasLength(1));
+    expect(app.camera.isOpen, isFalse);
+  });
+
+  testWidgets('given a photo is still being taken, when the user closes the '
+      'camera, then the photo is not lost', (tester) async {
+    final app = _App()..camera = FakeCameraSession(shutterDelay: 1500);
+    await app.pump(tester);
+    await _tap(tester, find.text('visit.record_here'));
+    await tester.tap(_shutter());
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+
+    expect((await app.visits.getAll()).single.photos, hasLength(1));
+    expect(app.camera.isOpen, isFalse);
+    final scope = ProviderScope.containerOf(
+      tester.element(find.byType(HomeScreen)),
+    );
+    expect(scope.read(photosAwaitingPickProvider), isFalse);
+  });
+
+  testWidgets('given a photo was taken before the place was found, when it is '
+      'found later, then its story can be heard', (tester) async {
+    final app = _App();
+    app.places.delay = const Duration(seconds: 3);
+    await app.pump(tester);
+    await tester.tap(find.text('visit.record_here'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(_shutter());
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('visit.hear_story'));
+
+    expect(find.text('story of Temple'), findsOneWidget);
   });
 
   testWidgets('given home is open, when the record button is tapped twice '

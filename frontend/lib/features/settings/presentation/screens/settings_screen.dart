@@ -378,9 +378,15 @@ class _SyncGroup extends ConsumerWidget {
     );
     if (confirmed != true) return;
 
-    for (final store in ref.read(localOwnershipStoresProvider)) {
-      await store.clearAll();
-    }
+    final currentTrip = ref.read(currentTripIdProvider.notifier);
+    // 排在還沒寫完的紀錄後面，不然剛清掉又被寫回來。
+    await ref.read(visitWriteQueueProvider).run(() async {
+      for (final store in ref.read(localOwnershipStoresProvider)) {
+        await store.clearAll();
+      }
+    });
+    await currentTrip.clear();
+    if (!context.mounted) return;
     ref.invalidate(myJourneyProvider);
     ref.invalidate(tripsProvider);
     ref.invalidate(visitsProvider);

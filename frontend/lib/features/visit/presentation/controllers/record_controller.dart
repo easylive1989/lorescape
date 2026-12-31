@@ -72,6 +72,7 @@ class RecordController extends AutoDisposeNotifier<RecordState> {
   late LocationService _locationService;
   late PlacesRepository _places;
   late Language _language;
+  late StateController<bool> _awaitingPick;
 
   bool _alive = true;
   bool _pickedByUser = false;
@@ -87,6 +88,7 @@ class RecordController extends AutoDisposeNotifier<RecordState> {
   @override
   RecordState build() {
     ref.onDispose(() => _alive = false);
+    _awaitingPick = ref.read(photosAwaitingPickProvider.notifier);
     _recorder = ref.read(visitRecorderProvider);
     _store = ref.read(visitPhotoStoreProvider);
     _analyzer = ref.read(photoAnalyzerProvider);
@@ -160,8 +162,8 @@ class RecordController extends AutoDisposeNotifier<RecordState> {
       place,
       mergeSameVisit: true,
     );
-    // 併進先前那一筆的話，之後拍的也要記到那裡。
-    if (changed != null && changed.id != id) _visit = Future.value(changed);
+    // 換成最新的一份：可能併進了先前那一筆，聽故事也要看得到剛找到的地點。
+    if (changed != null) _visit = Future.value(changed);
   }
 
   /// 確保這個地點已經記下，回傳那筆紀錄。
@@ -178,15 +180,19 @@ class RecordController extends AutoDisposeNotifier<RecordState> {
     return _visit = created.then(
       (visit) async {
         // 存檔期間地點才找到的話，補上去。
-        if (_place != null && _place != place) {
+        if (_place == null || _place == place) return visit;
+        try {
           return await _recorder.changePlace(
                 visit.id,
                 _place!,
                 mergeSameVisit: true,
               ) ??
               visit;
+        } catch (e, stack) {
+          // 已經記下了，只是地點沒換成；不能讓整筆變成失敗。
+          _log.warning('Could not apply the resolved place', e, stack);
+          return visit;
         }
-        return visit;
       },
       onError: (Object error, StackTrace stack) {
         _visit = null;
@@ -197,10 +203,14 @@ class RecordController extends AutoDisposeNotifier<RecordState> {
 
   /// 收下剛拍的一張。
   Future<void> addPhoto(String capturedPath) =>
-      _saving = _addPhoto(capturedPath);
+      _saving = _addPhoto(capturedPath).whenComplete(() {
+        // 存好時頁面已經關了：收尾那次沒等到這張，再挑一次。
+        if (!_alive) unawaited(pickPhotos());
+      });
 
   Future<void> _addPhoto(String capturedPath) async {
     final photo = VisitPhoto(id: const Uuid().v4(), takenAt: DateTime.now());
+    _awaitingPick.state = true;
     await _store.import(photo.id, capturedPath);
     if (!await _attach(photo)) {
       // 紀錄在這段時間被併到別筆，再記一次會接到對的那筆。
@@ -233,6 +243,14 @@ class RecordController extends AutoDisposeNotifier<RecordState> {
 
   /// 離開相機時收尾：剛拍的照片先幫使用者挑過一輪。可以重複呼叫。
   Future<void> pickPhotos() async {
+    try {
+      await _pickPhotos();
+    } finally {
+      _awaitingPick.state = false;
+    }
+  }
+
+  Future<void> _pickPhotos() async {
     // 最後一張可能還在存，等它一起挑；沒存成的由拍照那邊回報。
     await _saving?.then((_) {}, onError: (_) {});
     final visit = _visit;
@@ -254,7 +272,8 @@ class RecordController extends AutoDisposeNotifier<RecordState> {
       (visit) => visit.copyWith(
         photos: [
           for (final photo in visit.photos)
-            photo.withKept(kept[photo.id] ?? photo.kept),
+            // 只拿掉，不點回來：挑的這幾秒裡使用者可能已經自己拿掉了。
+            photo.withKept(photo.kept && (kept[photo.id] ?? true)),
         ],
         photosReviewed: false,
       ),

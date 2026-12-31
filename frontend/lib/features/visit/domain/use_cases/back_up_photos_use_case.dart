@@ -10,7 +10,8 @@ import 'package:logging/logging.dart';
 /// 備份過的照片後來被拿掉時，雲端那份留著，刪除整筆紀錄時才一起刪：使用者
 /// 可能又把它點回來，而另一台手機上也許只剩雲端這份。
 ///
-/// 失敗就停在那一張，下次有動作或重開 App 時再接著做——該備份哪些完全由紀
+/// 傳不上去的先跳過，連續失敗幾張就當作沒有網路停下來，下次有動作或回到 App
+/// 時再接著做——該備份哪些完全由紀
 /// 錄推得出來，不必另外記進度。
 class BackUpPhotosUseCase {
   BackUpPhotosUseCase({
@@ -21,12 +22,13 @@ class BackUpPhotosUseCase {
   });
 
   static final _log = Logger('BackUpPhotosUseCase');
+  static const int _maxFailures = 3;
 
   final VisitRepository visits;
   final VisitRecorder recorder;
   final VisitPhotoStore store;
 
-  /// 不能備份（沒登入）時回 null。
+  /// 現在不能備份（沒登入、或剛拍的還沒挑）時回 null。
   final VisitPhotoRemote? Function() remote;
 
   Future<void>? _running;
@@ -45,17 +47,26 @@ class BackUpPhotosUseCase {
   Future<void> _run() async {
     do {
       _again = false;
+      var failures = 0;
       final remote = this.remote();
       if (remote == null) return;
       try {
         for (final visit in await visits.getAll()) {
           for (final photo in visit.photos) {
-            // 換了帳號就停；新帳號同步完會再叫一次。
+            // 換了帳號或又開始拍照就停；之後會再叫一次。
             if (!identical(this.remote(), remote)) return;
             if (!photo.kept || photo.remotePath != null) continue;
             final jpeg = await _compress(photo.id);
             if (jpeg == null) continue;
-            final path = await remote.upload(photo.id, jpeg);
+            final String path;
+            try {
+              path = await remote.upload(photo.id, jpeg);
+            } catch (e, stack) {
+              _log.warning('Could not upload photo ${photo.id}', e, stack);
+              if (++failures >= _maxFailures) return;
+              continue;
+            }
+            failures = 0;
             await _setRemotePath(visit.id, photo.id, path);
           }
         }

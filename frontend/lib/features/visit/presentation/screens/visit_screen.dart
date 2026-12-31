@@ -68,12 +68,21 @@ class _VisitViewState extends ConsumerState<_VisitView> {
   bool _deleted = false;
   bool _busy = false;
 
+  /// 離開頁面後才存檔失敗也要讓使用者知道，所以先留著。
+  late ScaffoldMessengerState _messenger;
+
   static const Duration _saveDelay = Duration(milliseconds: 800);
 
   @override
   void initState() {
     super.initState();
     _recorder;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.of(context);
   }
 
   @override
@@ -92,7 +101,7 @@ class _VisitViewState extends ConsumerState<_VisitView> {
   @override
   void dispose() {
     _saveTimer?.cancel();
-    unawaited(_saveNote().catchError((Object _) {}));
+    unawaited(_run(_saveNote));
     _note.dispose();
     super.dispose();
   }
@@ -116,11 +125,9 @@ class _VisitViewState extends ConsumerState<_VisitView> {
     try {
       await action();
     } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text('visit.save_failed'.tr())));
-      }
+      _messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('visit.save_failed'.tr())));
     }
   }
 
@@ -166,7 +173,8 @@ class _VisitViewState extends ConsumerState<_VisitView> {
     final place = widget.visit.toPlace();
     if (place == null) return;
     final heard = await ref.read(myJourneyProvider.future);
-    if (mounted) await openStory(context, place: place, heard: heard);
+    // 不等它回來：選好故事後那一頁會被播放頁換掉，永遠等不到結果。
+    if (mounted) unawaited(openStory(context, place: place, heard: heard));
   });
 
   Future<void> _finish() => _once(() async {

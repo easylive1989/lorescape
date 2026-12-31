@@ -32,6 +32,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
   CameraProblem? _problem;
   bool _ready = false;
   bool _shooting = false;
+  Future<void>? _shot;
 
   /// 一次只做一件事：連點不會開兩個頁面，也不會重複離開。
   bool _busy = false;
@@ -61,8 +62,24 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     unawaited(SystemChrome.setPreferredOrientations(const []));
-    unawaited(_camera?.close());
+    // 還在拍的那張先拍完再關，不然會丟掉。
+    final camera = _camera;
+    unawaited((_shot ?? Future.value()).whenComplete(() => camera?.close()));
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 蓋上別的頁面就把相機放掉，回到最上層再打開；從哪條路回來都一樣。
+    final covered = !(ModalRoute.isCurrentOf(context) ?? true);
+    if (covered == _covered) return;
+    _covered = covered;
+    if (!covered) {
+      unawaited(_openCamera());
+    } else if (!_left) {
+      unawaited(_closeCamera());
+    }
   }
 
   @override
@@ -86,6 +103,9 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
       await camera.open();
     } on CameraProblemException catch (e) {
       problem = e.problem;
+    } catch (e, stack) {
+      _log.warning('Could not open the camera', e, stack);
+      problem = CameraProblem.unavailable;
     }
     if (!mounted || _camera != camera) {
       await camera.close();
@@ -108,25 +128,20 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     await camera.close();
   }
 
-  /// 去別的頁面時把相機放掉，回來再打開。
-  Future<T?> _leaveFor<T>(Future<T?> Function() open) async {
-    _covered = true;
-    unawaited(_closeCamera());
-    final result = await open();
-    _covered = false;
-    if (mounted) unawaited(_openCamera());
-    return result;
-  }
-
   RecordController get _controller =>
       ref.read(recordControllerProvider.notifier);
 
-  /// 做 [action]，做完前不接受下一個；失敗時顯示 [errorKey]。
+  /// 這一頁還在，而且沒有正在離開。
+  bool get _isHere => mounted && !_left;
+
+  /// 做 [action]，做完前不接受下一個；失敗時顯示 [errorKey]。正在拍的那張會先
+  /// 等它存好，而不是把這一下點擊丟掉。
   Future<void> _run(String errorKey, Future<void> Function() action) async {
     if (_busy) return;
     _busy = true;
     try {
-      await action();
+      await _shot;
+      if (_isHere) await action();
     } catch (e, stack) {
       _log.warning('Recording action failed', e, stack);
       _showMessage(errorKey);
@@ -135,28 +150,35 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     }
   }
 
-  Future<void> _shoot() => _run('visit.photo_failed', () async {
+  void _shoot() {
     final camera = _camera;
-    if (camera == null || !_ready) return;
+    if (camera == null || !_ready || _shooting || _busy) return;
+    _shot = _takePhoto(camera);
+  }
+
+  /// 不會拋錯；[_shot] 可以放心等。
+  Future<void> _takePhoto(CameraSession camera) async {
     setState(() => _shooting = true);
     unawaited(HapticFeedback.lightImpact());
+    final controller = _controller;
     try {
-      await _controller.addPhoto(await camera.takePhoto());
+      await controller.addPhoto(await camera.takePhoto());
+    } catch (e, stack) {
+      _log.warning('Could not take a photo', e, stack);
+      _showMessage('visit.photo_failed');
     } finally {
       if (mounted) setState(() => _shooting = false);
     }
-  });
+  }
 
   Future<void> _changePlace() => _run('visit.save_failed', () async {
     final state = ref.read(recordControllerProvider);
-    final choice = await _leaveFor(
-      () => context.push<PlaceChoice>(
-        '/place-picker',
-        extra: PlacePickerArgs(
-          position: state.position,
-          current: state.place,
-          time: DateTime.now(),
-        ),
+    final choice = await context.push<PlaceChoice>(
+      '/place-picker',
+      extra: PlacePickerArgs(
+        position: state.position,
+        current: state.place,
+        time: DateTime.now(),
       ),
     );
     if (choice != null && mounted) await _controller.choosePlace(choice);
@@ -166,18 +188,19 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     // 先記下再去聽：故事才會歸到同一趟旅程的同一站。
     final visit = await _controller.ensureRecorded();
     final place = visit.toPlace();
-    if (place == null || !mounted) return;
+    if (place == null || !_isHere) return;
     final heard = await ref.read(myJourneyProvider.future);
-    if (!mounted) return;
-    await _leaveFor<void>(() => openStory(context, place: place, heard: heard));
+    if (!mounted || _left) return;
+    // 不等它回來：選好故事後那一頁會被播放頁換掉，永遠等不到結果。
+    unawaited(openStory(context, place: place, heard: heard));
   });
 
   Future<void> _reviewPhotos() => _run('visit.save_failed', () async {
     final controller = _controller;
     final visit = await controller.ensureRecorded();
     await controller.pickPhotos();
-    if (!mounted) return;
-    await _leaveFor<void>(() => context.push('/visit/${visit.id}'));
+    if (!mounted || _left) return;
+    await context.push<void>('/visit/${visit.id}');
     // 在那一頁把紀錄刪掉了，就不該留在相機裡接著拍。
     if (mounted && await controller.wasDeleted()) _leave();
   });
@@ -189,7 +212,7 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
 
   /// 照片的收尾在 [PopScope] 做，滑動返回也會經過那裡。
   void _leave() {
-    if (mounted && !_left) context.pop();
+    if (_isHere) context.pop();
   }
 
   void _showMessage(String key) {

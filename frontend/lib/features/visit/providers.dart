@@ -103,12 +103,17 @@ final deleteTripProvider = Provider<Future<void> Function(String tripId)>(
   },
 );
 
+/// 剛拍的照片還沒挑過。這段時間先不備份，不然馬上要被拿掉的也會上傳。
+final photosAwaitingPickProvider = StateProvider<bool>((ref) => false);
+
 final photoBackupProvider = Provider<BackUpPhotosUseCase>(
   (ref) => BackUpPhotosUseCase(
     visits: ref.watch(visitRepositoryProvider),
     recorder: ref.watch(visitRecorderProvider),
     store: ref.watch(visitPhotoStoreProvider),
-    remote: () => ref.read(visitPhotoRemoteProvider),
+    remote: () => ref.read(photosAwaitingPickProvider)
+        ? null
+        : ref.read(visitPhotoRemoteProvider),
   ),
 );
 
@@ -118,6 +123,9 @@ final photoBackupProvider = Provider<BackUpPhotosUseCase>(
 final visitSyncBootstrapProvider = Provider<void>((ref) {
   ref.listen(visitChangesProvider, (_, _) {
     unawaited(ref.read(photoBackupProvider)());
+  });
+  ref.listen(photosAwaitingPickProvider, (_, waiting) {
+    if (!waiting) unawaited(ref.read(photoBackupProvider)());
   });
   ref.listen(syncStatusProvider, (_, status) {
     if (status == null) return;

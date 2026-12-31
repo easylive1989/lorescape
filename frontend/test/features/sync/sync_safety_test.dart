@@ -79,6 +79,21 @@ void main() {
     expect(remote.upserts.single.note, 'just added');
   });
 
+  test('given a record is edited while the cloud copy downloads, when the '
+      'copy is older than the edit, then the edit stays', () async {
+    final local = InMemoryVisitRepository([buildVisit()]);
+    final cloud = buildVisit(note: 'cloud').copyWith(note: 'cloud');
+    final remote = _Remote<Visit>([cloud]);
+    remote.duringFetch = () async {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await local.save(buildVisit().copyWith(note: 'just typed'));
+    };
+
+    await _engine(local, remote).fullSync();
+
+    expect((await local.getAll()).single.note, 'just typed');
+  });
+
   test('given a record is deleted while syncing, when pushing, '
       'then it is not sent back', () async {
     final local = InMemoryVisitRepository([buildVisit()]);

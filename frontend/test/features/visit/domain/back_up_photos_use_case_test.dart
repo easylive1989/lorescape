@@ -84,6 +84,19 @@ void main() {
     expect(remote.paths, {'user/fine.jpg'});
   });
 
+  test('given one photo is always refused, when backing up, '
+      'then the others are still uploaded', () async {
+    store.ids.addAll(['refused', 'fine']);
+    remote.refused.add('refused');
+    await visits.save(
+      buildVisit(id: 'v', photos: [buildPhoto('refused'), buildPhoto('fine')]),
+    );
+
+    await backUp();
+
+    expect(remote.paths, {'user/fine.jpg'});
+  });
+
   test('given the account changes during a backup, when the next photo is up, '
       'then it is not uploaded with the old account', () async {
     store.ids.addAll(['a', 'b']);

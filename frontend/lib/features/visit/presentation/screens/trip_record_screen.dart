@@ -382,6 +382,7 @@ class _ShareButtonState extends ConsumerState<_ShareButton> {
     setState(() => _sharing = true);
     final record = widget.record;
     final origin = sharePositionOriginOf(context);
+    final messenger = ScaffoldMessenger.of(context);
     try {
       final store = ref.read(visitPhotoStoreProvider);
       final files = <XFile>[];
@@ -395,6 +396,10 @@ class _ShareButtonState extends ConsumerState<_ShareButton> {
       } else {
         await Share.shareXFiles(files, text: text, sharePositionOrigin: origin);
       }
+    } catch (_) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('visit.share_failed'.tr())),
+      );
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
@@ -507,7 +512,12 @@ class _MoreButton extends ConsumerWidget {
     );
     if (confirmed != true || !context.mounted) return;
     final deleteTrip = ref.read(deleteTripProvider);
+    final messenger = ScaffoldMessenger.of(context);
     context.pop();
-    await deleteTrip(tripId);
+    try {
+      await deleteTrip(tripId);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text('visit.save_failed'.tr())));
+    }
   }
 }

@@ -207,4 +207,18 @@ void main() {
     s.stories = [DateTime(2024, 5, 4)];
     expect(await s.recorder.activeTripId(), visit.tripId);
   });
+
+  test('given two records share a photo, when one is deleted, '
+      'then the photo file stays for the other', () async {
+    final s = _Setup();
+    s.photos.ids.addAll(['shared', 'own']);
+    await s.visits.save(
+      buildVisit(id: 'a', photos: [buildPhoto('shared'), buildPhoto('own')]),
+    );
+    await s.visits.save(buildVisit(id: 'b', photos: [buildPhoto('shared')]));
+
+    await s.recorder.delete('a');
+
+    expect(s.photos.ids, {'shared'});
+  });
 }

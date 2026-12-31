@@ -1,4 +1,5 @@
 import 'package:context_app/core/utils/serial_queue.dart';
+import 'package:context_app/core/utils/wall_clock.dart';
 import 'package:context_app/features/auth/providers.dart';
 import 'package:context_app/features/journey/domain/models/journey_entry.dart';
 import 'package:context_app/features/journey/domain/repositories/journey_repository.dart';
@@ -22,6 +23,7 @@ import 'package:context_app/features/trip/domain/repositories/trip_repository.da
 import 'package:context_app/features/visit/domain/models/visit.dart';
 import 'package:context_app/features/visit/domain/repositories/visit_repository.dart';
 import 'package:context_app/features/visit/providers.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -65,7 +67,21 @@ final syncBootstrapProvider = Provider<void>((ref) {
   ) {
     _onSession(ref, session);
   });
+
+  // App 可能好幾天都沒有真的重開。離線時沒傳成功的，回到 App 時補傳。
+  var lastResumeSync = DateTime.now();
+  final lifecycle = AppLifecycleListener(
+    onResume: () {
+      final now = DateTime.now();
+      if (now.difference(lastResumeSync) < _resumeSyncInterval) return;
+      lastResumeSync = now;
+      _onSession(ref, ref.read(syncSessionProvider));
+    },
+  );
+  ref.onDispose(lifecycle.dispose);
 });
+
+const Duration _resumeSyncInterval = Duration(minutes: 5);
 
 void _onSession(Ref ref, SyncSession session) {
   // 還沒登入（或只有匿名 session）就什麼都不做。這裡刻意不去催匿名登入：
@@ -176,7 +192,7 @@ final journeySyncEngineProvider = Provider<SyncEngine<JourneyEntry>>((ref) {
     descriptor: SyncEntityDescriptor<JourneyEntry>(
       name: 'journey_entry',
       idOf: (e) => e.id,
-      updatedAtOf: (e) => e.updatedAt,
+      updatedAtOf: (e) => wallClock(e.updatedAt),
     ),
     remote: ref.watch(journeyRemoteDataSourceProvider),
     loadLocal: local.getAll,
@@ -191,11 +207,12 @@ final tripSyncEngineProvider = Provider<SyncEngine<Trip>>((ref) {
     descriptor: SyncEntityDescriptor<Trip>(
       name: 'trip',
       idOf: (t) => t.id,
-      updatedAtOf: (t) => t.updatedAt,
+      updatedAtOf: (t) => wallClock(t.updatedAt),
     ),
     remote: ref.watch(tripRemoteDataSourceProvider),
     loadLocal: local.getAll,
     saveLocal: local.save,
+    findLocal: local.getById,
     accountId: () => ref.read(syncSessionProvider).userId,
   );
 });

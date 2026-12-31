@@ -45,12 +45,16 @@ class FakeVisitPhotoRemote implements VisitPhotoRemote {
   final Set<String> paths = {};
   Object? uploadError;
 
+  /// 上傳一定失敗的照片。
+  final Set<String> refused = {};
+
   /// 每次上傳成功後呼叫。
   void Function()? onUpload;
 
   @override
   Future<String> upload(String photoId, Uint8List jpeg) async {
     if (uploadError case final error?) throw error;
+    if (refused.contains(photoId)) throw StateError('refused');
     final path = 'user/$photoId.jpg';
     paths.add(path);
     onUpload?.call();
