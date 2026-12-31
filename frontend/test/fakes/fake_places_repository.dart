@@ -20,16 +20,6 @@ class FakePlacesRepository implements PlacesRepository {
   int searchCallCount = 0;
   String? lastSearchQuery;
 
-  /// 測試可預先設定的建議清單。
-  List<String> suggestions = const [];
-
-  /// `suggestPlaceNames` 被呼叫過幾次，用來驗證 debounce。
-  int suggestCallCount = 0;
-
-  /// `suggestPlaceNames` 最後一次被呼叫時收到的語言，用來驗證呼叫端傳的
-  /// 是哪一套語言判定。
-  Language? lastSuggestLanguage;
-
   /// 模擬網路延遲。預設零；要在測試裡觀察「載入中」的畫面時設成非零值，
   /// 記得在斷言後把延遲 pump 完，否則 tear-down 會抱怨 Timer 未結束。
   Duration delay = Duration.zero;
@@ -37,7 +27,11 @@ class FakePlacesRepository implements PlacesRepository {
   FakePlacesRepository({
     this.nearbyPlaces = const [],
     this.searchResults = const [],
+    this.nearbyError,
   });
+
+  /// 設了之後 [getNearbyPlaces] 會拋出它。
+  final Object? nearbyError;
 
   @override
   Future<List<Place>> getNearbyPlaces(
@@ -46,6 +40,7 @@ class FakePlacesRepository implements PlacesRepository {
     required double radius,
   }) async {
     nearbyCallCount += 1;
+    if (nearbyError case final error?) throw error;
     lastNearbyCenter = location;
     lastNearbyRadius = radius;
     if (delay != Duration.zero) await Future<void>.delayed(delay);
@@ -72,15 +67,5 @@ class FakePlacesRepository implements PlacesRepository {
       if (place.id == placeId) return place;
     }
     return null;
-  }
-
-  @override
-  Future<List<String>> suggestPlaceNames(
-    String query, {
-    required Language language,
-  }) async {
-    suggestCallCount++;
-    lastSuggestLanguage = language;
-    return suggestions;
   }
 }

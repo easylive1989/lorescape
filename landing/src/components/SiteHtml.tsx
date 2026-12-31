@@ -1,6 +1,6 @@
 import type React from "react";
 import { GoogleAnalytics } from "@next/third-parties/google";
-import { notoSerifTc, notoSansTc } from "@/app/fonts";
+import { figtree, notoSansTc } from "@/app/fonts";
 
 const gaId = process.env.NEXT_PUBLIC_GA_ID;
 
@@ -11,7 +11,7 @@ const jsonLd = {
   applicationCategory: "TravelApplication",
   operatingSystem: "iOS, Android",
   description:
-    "AI 隨行的旅行說書人，為眼前的地標、古蹟與山林即時編寫在地故事，還能化作語音邊走邊聽。",
+    "旅遊紀錄 App：到一個地方按一下、拍照就記好，回家再挑照片、寫心得，也能聽眼前景點的 AI 語音導覽。",
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
 };
 
@@ -23,21 +23,14 @@ export default function SiteHtml({
   children: React.ReactNode;
 }) {
   return (
-    <html
-      lang={lang}
-      className={`${notoSerifTc.variable} ${notoSansTc.variable}`}
-    >
+    <html lang={lang} className={`${notoSansTc.variable} ${figtree.variable}`}>
       <head>
-        <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
-          rel="stylesheet"
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className="bg-paper text-ink font-sans antialiased selection:bg-clay/20">
+      <body>
         {children}
         {gaId ? <GoogleAnalytics gaId={gaId} /> : null}
       </body>

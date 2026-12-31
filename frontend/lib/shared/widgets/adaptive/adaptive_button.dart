@@ -114,6 +114,7 @@ class AdaptiveButton extends StatelessWidget {
   Widget _buildCupertino(BuildContext context) {
     final cupertinoChild = _wrapChild();
     final primary = CupertinoTheme.of(context).primaryColor;
+    final onPrimary = Theme.of(context).colorScheme.onPrimary;
     switch (style) {
       case AdaptiveButtonStyle.filled:
         return CupertinoButton.filled(
@@ -121,11 +122,9 @@ class AdaptiveButton extends StatelessWidget {
           padding: padding,
           minimumSize: minSize,
           child: DefaultTextStyle.merge(
-            style: TextStyle(color: foregroundColor ?? CupertinoColors.white),
+            style: TextStyle(color: foregroundColor ?? onPrimary),
             child: IconTheme.merge(
-              data: IconThemeData(
-                color: foregroundColor ?? CupertinoColors.white,
-              ),
+              data: IconThemeData(color: foregroundColor ?? onPrimary),
               child: cupertinoChild,
             ),
           ),

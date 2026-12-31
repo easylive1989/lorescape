@@ -15,6 +15,11 @@ export function generateMetadata({
 }): Metadata {
   if (!isLocale(params.locale)) return {};
   const d = getDictionary(params.locale);
+  const ogImage = {
+    url: `/images/og-${params.locale}.jpg`,
+    width: 1200,
+    height: 630,
+  };
   return {
     title: d.metadata.title,
     description: d.metadata.description,
@@ -29,11 +34,13 @@ export function generateMetadata({
       type: "website",
       locale: params.locale === "zh" ? "zh_TW" : "en_US",
       siteName: "Lorescape",
+      images: [ogImage],
     },
     twitter: {
       card: "summary_large_image",
       title: d.metadata.ogTitle,
       description: d.metadata.ogDescription,
+      images: [ogImage.url],
     },
     robots: { index: true, follow: true },
   };

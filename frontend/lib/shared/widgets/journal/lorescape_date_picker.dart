@@ -1,7 +1,6 @@
 import 'package:context_app/app/config/lorescape_tokens.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Shows the Field Journal date picker as a bottom sheet and resolves with the
 /// chosen date (or null if cancelled). Matches the design `.cal` sheet.
@@ -15,7 +14,7 @@ Future<DateTime?> showLorescapeDatePicker({
   return showModalBottomSheet<DateTime>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Theme.of(context).colorScheme.surface,
+    backgroundColor: tokens.sheet,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(tokens.rXl)),
     ),
@@ -106,7 +105,7 @@ class _CalendarSheetState extends State<_CalendarSheet> {
             const SizedBox(height: 4),
             Text(
               DateFormat.yMMMMEEEEd(_locale).format(_selected),
-              style: GoogleFonts.notoSerifTc(
+              style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
                 color: cs.onSurface,
@@ -303,7 +302,7 @@ class _DayCell extends StatelessWidget {
     final enabled = isEnabled(day);
     final Color textColor;
     if (isSel) {
-      textColor = const Color(0xFFFBF1E9);
+      textColor = cs.onPrimary;
     } else if (!enabled) {
       textColor = tokens?.lineStrong ?? cs.outline;
     } else {

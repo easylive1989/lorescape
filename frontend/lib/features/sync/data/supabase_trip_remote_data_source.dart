@@ -38,7 +38,8 @@ class SupabaseTripRemoteDataSource implements RemoteSyncDataSource<Trip> {
     'name': trip.name,
     'start_date': trip.startDate?.toIso8601String(),
     'end_date': trip.endDate?.toIso8601String(),
-    'cover_image_url': trip.coverImageUrl,
+    // 欄位沿用建表時的名字，存的是封面照片的 id。
+    'cover_image_url': trip.coverPhotoId,
     'description': trip.description,
     'created_at': trip.createdAt.toIso8601String(),
     'updated_at': trip.updatedAt.toIso8601String(),
@@ -57,7 +58,7 @@ class SupabaseTripRemoteDataSource implements RemoteSyncDataSource<Trip> {
       name: row['name'] as String,
       startDate: parseTs(row['start_date']),
       endDate: parseTs(row['end_date']),
-      coverImageUrl: row['cover_image_url'] as String?,
+      coverPhotoId: row['cover_image_url'] as String?,
       description: row['description'] as String?,
       createdAt: createdAt,
       updatedAt: updatedAt,

@@ -2,15 +2,15 @@ import 'package:equatable/equatable.dart';
 
 /// 使用者建立的旅程（Trip）。
 ///
-/// Phase 1 僅實作 [id]、[name]、[startDate]、[endDate]、[createdAt]。
-/// [coverImageUrl] 與 [description] 為 Phase 2 擴充欄位，保留在 model 中
-/// 以減少後續資料遷移成本。
+/// [description] 目前沒有畫面會用到，保留在 model 中以減少後續資料遷移成本。
 class Trip extends Equatable {
   final String id;
   final String name;
   final DateTime? startDate;
   final DateTime? endDate;
-  final String? coverImageUrl;
+
+  /// 封面照片的 id；沒選過時為 null，由畫面自己挑一張。
+  final String? coverPhotoId;
   final String? description;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -22,7 +22,7 @@ class Trip extends Equatable {
     required this.updatedAt,
     this.startDate,
     this.endDate,
-    this.coverImageUrl,
+    this.coverPhotoId,
     this.description,
   });
 
@@ -30,7 +30,7 @@ class Trip extends Equatable {
     String? name,
     DateTime? startDate,
     DateTime? endDate,
-    String? coverImageUrl,
+    String? coverPhotoId,
     String? description,
   }) {
     return Trip(
@@ -38,7 +38,7 @@ class Trip extends Equatable {
       name: name ?? this.name,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
-      coverImageUrl: coverImageUrl ?? this.coverImageUrl,
+      coverPhotoId: coverPhotoId ?? this.coverPhotoId,
       description: description ?? this.description,
       createdAt: createdAt,
       updatedAt: DateTime.now(),
@@ -50,7 +50,8 @@ class Trip extends Equatable {
     'name': name,
     'start_date': startDate?.toIso8601String(),
     'end_date': endDate?.toIso8601String(),
-    'cover_image_url': coverImageUrl,
+    // 鍵名與資料庫欄位一致，存的是照片 id。
+    'cover_image_url': coverPhotoId,
     'description': description,
     'created_at': createdAt.toIso8601String(),
     'updated_at': updatedAt.toIso8601String(),
@@ -71,7 +72,7 @@ class Trip extends Equatable {
       name: json['name'] as String,
       startDate: parseDate(json['start_date']),
       endDate: parseDate(json['end_date']),
-      coverImageUrl: json['cover_image_url'] as String?,
+      coverPhotoId: json['cover_image_url'] as String?,
       description: json['description'] as String?,
       createdAt: createdAt,
       updatedAt: updatedAt,
@@ -84,7 +85,7 @@ class Trip extends Equatable {
     name,
     startDate,
     endDate,
-    coverImageUrl,
+    coverPhotoId,
     description,
     createdAt,
     updatedAt,

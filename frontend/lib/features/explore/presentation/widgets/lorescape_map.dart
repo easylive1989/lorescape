@@ -99,7 +99,8 @@ class _LorescapeMapState extends ConsumerState<LorescapeMap> {
         tokens?.paperSunk ??
         material.Theme.of(context).colorScheme.surfaceContainerHighest;
     // 樣式與其版本一起等；版本用來隔離 tile 快取目錄。
-    final styleAsync = ref.watch(mapStyleProvider);
+    final brightness = material.Theme.of(context).brightness;
+    final styleAsync = ref.watch(mapStyleProvider(brightness));
     final styleVersion = ref.watch(mapStyleVersionProvider).valueOrNull;
 
     if (styleVersion == null) {
@@ -135,6 +136,8 @@ class _LorescapeMapState extends ConsumerState<LorescapeMap> {
         ),
         children: [
           VectorTileLayer(
+            // 換主題時整層重建：快取目錄只在圖層建立時讀一次。
+            key: ValueKey(brightness),
             theme: style.theme,
             sprites: style.sprites,
             tileProviders: style.providers,
@@ -150,7 +153,7 @@ class _LorescapeMapState extends ConsumerState<LorescapeMap> {
             cacheFolder: () async =>
                 await ref
                         .read(mapTileCacheServiceProvider)
-                        .folderForStyle(styleVersion)
+                        .folderForStyle(styleVersion, brightness.name)
                     as dynamic,
           ),
           ...widget.children,
@@ -180,9 +183,9 @@ class _AttributionBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = material.Theme.of(context).extension<LorescapeTokens>();
-    final paper = tokens?.paper ?? const Color(0xFFF7F1E6);
-    final ink3 = tokens?.ink3 ?? const Color(0xFF918471);
+    final tokens = context.tokens;
+    final paper = tokens.paper;
+    final ink3 = tokens.ink3;
 
     return Align(
       alignment: Alignment.bottomRight,

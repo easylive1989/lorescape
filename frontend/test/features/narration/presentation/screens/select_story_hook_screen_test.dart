@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:context_app/core/errors/app_error.dart';
 import 'package:context_app/features/analytics/domain/models/analytics_event.dart';
@@ -11,16 +10,22 @@ import 'package:context_app/features/journey/providers.dart';
 import 'package:context_app/features/narration/domain/models/story_hook.dart';
 import 'package:context_app/features/narration/domain/services/story_hook_service.dart';
 import 'package:context_app/features/narration/presentation/screens/select_story_hook_screen.dart';
-import 'package:context_app/features/narration/presentation/widgets/story_generating.dart';
 import 'package:context_app/features/narration/providers.dart';
 import 'package:context_app/features/settings/domain/models/language.dart';
+import 'package:context_app/features/subscription/providers.dart';
+import 'package:context_app/features/trip/providers.dart';
+import 'package:context_app/features/visit/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../fakes/fake_narration_service.dart';
+import '../../../../fakes/fake_subscription_service.dart';
+import '../../../../fakes/fake_tts_service.dart';
 import '../../../../fakes/in_memory_journey_repository.dart';
+import '../../../../fakes/in_memory_trip_repository.dart';
+import '../../../../fakes/in_memory_visit_repository.dart';
 import '../../../../fakes/recording_analytics_service.dart';
 import '../../../../helpers/pump_app.dart';
 import '../../../../helpers/test_data.dart';
@@ -74,76 +79,76 @@ void main() {
     });
 
     testWidgets('given the hook service is still loading, '
-        'then the scan-phase generating animation shows the digging copy '
-        'and its step checklist', (tester) async {
+        'then the screen says it is looking up the place', (tester) async {
       final gate = Completer<void>();
       await _pumpScreen(
         tester,
-        hookService: _FakeStoryHookService(
-          hooks: const [_hook1, _hook2],
-          gate: gate,
-        ),
+        hookService: _FakeStoryHookService(gate: gate),
         settle: false,
       );
       await tester.pump(const Duration(milliseconds: 50));
 
-      expect(find.byType(StoryGenerating), findsOneWidget);
-      expect(find.text('story_generating.scan_title'), findsOneWidget);
-      expect(find.text('story_generating.scan_sub'), findsOneWidget);
-      expect(find.text('story_generating.scan_step_1'), findsOneWidget);
-      expect(find.text('story_generating.scan_step_3'), findsOneWidget);
+      expect(find.text('story_hook.looking'), findsOneWidget);
+      expect(find.text('story_hook.listen'), findsNothing);
 
-      // Release the gate so autoDispose teardown doesn't leak a pending
-      // future into the next test.
       gate.complete();
       await tester.pumpAndSettle();
     });
 
-    testWidgets(
-      'given the generating animation runs, when the step interval elapses, '
-      'then the first step is marked done with a check',
-      (tester) async {
-        final gate = Completer<void>();
-        await _pumpScreen(
-          tester,
-          hookService: _FakeStoryHookService(gate: gate),
-          settle: false,
-        );
-        await tester.pump(const Duration(milliseconds: 50));
-
-        expect(find.byIcon(Icons.check), findsNothing);
-
-        await tester.pump(const Duration(seconds: 3));
-
-        expect(find.byIcon(Icons.check), findsOneWidget);
-
-        gate.complete();
-        await tester.pumpAndSettle();
-      },
-    );
-
-    testWidgets('given a hook is tapped and generation is in flight, '
-        'then the write-phase animation shows the writing copy, '
-        'and the player opens once generation completes', (tester) async {
+    testWidgets('given a story is being made, when the user goes to take '
+        'photos, then the player opens once they come back', (tester) async {
       final narrationService = FakeNarrationService()..gate = Completer<void>();
-
       await _pumpScreenWithRouter(
         tester,
         hookService: _FakeStoryHookService(hooks: const [_hook1]),
         narrationService: narrationService,
       );
 
-      await tester.tap(find.text(_hook1.title));
-      await tester.pump(const Duration(milliseconds: 50));
-
-      expect(find.byType(StoryGenerating), findsOneWidget);
-      expect(find.text('story_generating.write_title'), findsOneWidget);
-      expect(find.text('story_generating.write_step_1'), findsOneWidget);
+      await tester.tap(find.text('story_hook.listen'));
+      await _pumpFrames(tester);
+      expect(find.text('story_hook.step_writing'), findsOneWidget);
+      await tester.tap(find.text('story_hook.take_photos'));
+      await _pumpFrames(tester);
+      expect(find.byKey(const Key('record-screen')), findsOneWidget);
 
       narrationService.gate!.complete();
-      await tester.pumpAndSettle();
+      await _pumpFrames(tester);
+      expect(
+        find.byKey(const Key('record-screen')),
+        findsOneWidget,
+        reason: '拍到一半不能被故事打斷',
+      );
 
+      await tester.tap(find.byKey(const Key('record-done')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('player-screen')), findsOneWidget);
+    });
+
+    test('given a story is being made for one place, when another place '
+        'is opened, then it does not take over that story', () async {
+      final narrationService = FakeNarrationService()..gate = Completer<void>();
+      final container = ProviderContainer(
+        overrides: _overrides(narrationService: narrationService),
+      );
+      addTearDown(container.dispose);
+
+      final making = container
+          .read(narrationGenerationControllerProvider('a').notifier)
+          .generate(
+            place: buildPlace(id: 'a'),
+            language: Language.english,
+          );
+
+      expect(
+        container.read(narrationGenerationControllerProvider('a')).isGenerating,
+        isTrue,
+      );
+      expect(
+        container.read(narrationGenerationControllerProvider('b')).isIdle,
+        isTrue,
+      );
+      narrationService.gate!.complete();
+      await making;
     });
 
     testWidgets('given hooks load successfully, '
@@ -160,7 +165,7 @@ void main() {
     });
 
     testWidgets('given the service returns an empty list, '
-        'then the fallback "play default story" button is shown', (
+        'then the story can still be listened to without a topic', (
       tester,
     ) async {
       await _pumpScreen(
@@ -168,11 +173,11 @@ void main() {
         hookService: _FakeStoryHookService(hooks: const []),
       );
 
-      expect(find.text('story_hook.listen_default_button'), findsOneWidget);
+      expect(find.text('story_hook.listen'), findsOneWidget);
     });
 
     testWidgets('given the service throws, '
-        'then the fallback "play default story" button is shown', (
+        'then the story can still be listened to without a topic', (
       tester,
     ) async {
       await _pumpScreen(
@@ -182,7 +187,7 @@ void main() {
         ),
       );
 
-      expect(find.text('story_hook.listen_default_button'), findsOneWidget);
+      expect(find.text('story_hook.listen'), findsOneWidget);
     });
 
     testWidgets('given the service throws insufficientSource, '
@@ -198,7 +203,7 @@ void main() {
 
       expect(find.text('story_hook.insufficient_source_title'), findsOneWidget);
       expect(find.text('story_hook.insufficient_source_body'), findsOneWidget);
-      expect(find.text('story_hook.listen_default_button'), findsNothing);
+      expect(find.text('story_hook.listen'), findsNothing);
     });
 
     testWidgets('given a hook card, when tapped, '
@@ -213,7 +218,7 @@ void main() {
         narrationService: narrationService,
       );
 
-      await tester.tap(find.text(_hook1.title));
+      await _listenTo(tester, _hook1);
       await tester.pumpAndSettle();
 
       expect(narrationService.lastHook, equals(_hook1));
@@ -231,7 +236,7 @@ void main() {
         narrationService: narrationService,
       );
 
-      await tester.tap(find.text('story_hook.listen_default_button'));
+      await tester.tap(find.text('story_hook.listen'));
       await tester.pumpAndSettle();
 
       expect(narrationService.lastHook, isNull);
@@ -250,7 +255,7 @@ void main() {
           analytics: analytics,
         );
 
-        await tester.tap(find.text(_hook2.title));
+        await _listenTo(tester, _hook2);
         await tester.pumpAndSettle();
 
         expect(analytics.types, [
@@ -290,7 +295,7 @@ void main() {
         analytics: analytics,
       );
 
-      await tester.tap(find.text('story_hook.listen_default_button'));
+      await tester.tap(find.text('story_hook.listen'));
       await tester.pumpAndSettle();
 
       expect(
@@ -349,11 +354,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text(_hook1.title));
+        await _listenTo(tester, _hook1);
         await tester.pumpAndSettle();
 
         expect(find.byKey(const Key('subscription-screen')), findsOneWidget);
-        expect(find.text('config_screen.generation_error_title'), findsNothing);
+        expect(find.text('story_hook.generation_failed'), findsNothing);
       },
     );
 
@@ -398,7 +403,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text(_hook1.title));
+      await _listenTo(tester, _hook1);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('subscription-screen')), findsOneWidget);
 
@@ -412,23 +417,6 @@ void main() {
       expect(find.byKey(const Key('player-screen')), findsOneWidget);
       expect(narrationService.lastHook, equals(_hook1));
     });
-
-    testWidgets(
-      'given capturedImageBytes are provided, when the screen renders, '
-      'then the background uses an Image.memory with those bytes',
-      (tester) async {
-        await _pumpScreen(
-          tester,
-          capturedImageBytes: _transparentPngBytes(),
-          hookService: _FakeStoryHookService(hooks: const [_hook1]),
-        );
-
-        expect(
-          find.byWidgetPredicate((w) => w is Image && w.image is MemoryImage),
-          findsOneWidget,
-        );
-      },
-    );
 
     testWidgets(
       'given a router, when a hook is tapped and generation succeeds, '
@@ -462,11 +450,15 @@ void main() {
               _FakeStoryHookService(hooks: const [_hook1]),
             ),
             journeyRepositoryProvider.overrideWithValue(journeyRepo),
+            tripRepositoryProvider.overrideWithValue(InMemoryTripRepository()),
+            visitRepositoryProvider.overrideWithValue(
+              InMemoryVisitRepository(),
+            ),
           ],
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text(_hook1.title));
+        await _listenTo(tester, _hook1);
         await tester.pumpAndSettle();
 
         expect(extras, hasLength(1));
@@ -489,16 +481,12 @@ Future<void> _pumpScreen(
   Place? place,
   _FakeStoryHookService? hookService,
   FakeNarrationService? narrationService,
-  Uint8List? capturedImageBytes,
   bool settle = true,
   RecordingAnalyticsService? analytics,
 }) async {
   await pumpScreen(
     tester,
-    child: SelectStoryHookScreen(
-      place: place ?? buildPlace(),
-      capturedImageBytes: capturedImageBytes,
-    ),
+    child: SelectStoryHookScreen(place: place ?? buildPlace()),
     overrides: _overrides(
       hookService: hookService,
       narrationService: narrationService,
@@ -532,6 +520,17 @@ Future<void> _pumpScreenWithRouter(
         builder: (_, __) =>
             const Scaffold(key: Key('player-screen'), body: SizedBox.shrink()),
       ),
+      GoRoute(
+        path: '/record',
+        builder: (context, _) => Scaffold(
+          key: const Key('record-screen'),
+          body: TextButton(
+            key: const Key('record-done'),
+            onPressed: context.pop,
+            child: const Text('done'),
+          ),
+        ),
+      ),
     ],
     overrides: _overrides(
       hookService: hookService,
@@ -560,78 +559,24 @@ List<Override> _overrides({
       hookService ?? _FakeStoryHookService(hooks: const [_hook1]),
     ),
     journeyRepositoryProvider.overrideWithValue(InMemoryJourneyRepository()),
+    tripRepositoryProvider.overrideWithValue(InMemoryTripRepository()),
+    visitRepositoryProvider.overrideWithValue(InMemoryVisitRepository()),
+    ttsServiceProvider.overrideWithValue(FakeTtsService()),
+    subscriptionServiceProvider.overrideWithValue(FakeSubscriptionService()),
   ];
 }
 
-/// 1x1 transparent PNG bytes for Image.memory.
-Uint8List _transparentPngBytes() {
-  return Uint8List.fromList(const [
-    0x89,
-    0x50,
-    0x4E,
-    0x47,
-    0x0D,
-    0x0A,
-    0x1A,
-    0x0A,
-    0x00,
-    0x00,
-    0x00,
-    0x0D,
-    0x49,
-    0x48,
-    0x44,
-    0x52,
-    0x00,
-    0x00,
-    0x00,
-    0x01,
-    0x00,
-    0x00,
-    0x00,
-    0x01,
-    0x08,
-    0x06,
-    0x00,
-    0x00,
-    0x00,
-    0x1F,
-    0x15,
-    0xC4,
-    0x89,
-    0x00,
-    0x00,
-    0x00,
-    0x0D,
-    0x49,
-    0x44,
-    0x41,
-    0x54,
-    0x78,
-    0x9C,
-    0x63,
-    0x00,
-    0x01,
-    0x00,
-    0x00,
-    0x05,
-    0x00,
-    0x01,
-    0x0D,
-    0x0A,
-    0x2D,
-    0xB4,
-    0x00,
-    0x00,
-    0x00,
-    0x00,
-    0x49,
-    0x45,
-    0x4E,
-    0x44,
-    0xAE,
-    0x42,
-    0x60,
-    0x82,
-  ]);
+/// 挑一段，再按下「聽這個故事」。
+Future<void> _listenTo(WidgetTester tester, StoryHook hook) async {
+  await tester.ensureVisible(find.text(hook.title));
+  await tester.tap(find.text(hook.title));
+  await tester.pump();
+  await tester.tap(find.text('story_hook.listen'));
+}
+
+/// 做故事時有一直轉的圈，不能用 pumpAndSettle。
+Future<void> _pumpFrames(WidgetTester tester) async {
+  for (var i = 0; i < 6; i += 1) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }

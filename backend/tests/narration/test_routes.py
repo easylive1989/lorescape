@@ -460,6 +460,21 @@ def test_generation_failure_does_not_consume_quota(gen):
     assert usage.consumed == 0
 
 
+@patch("lorescape_backend.narration.routes.service.generate_narration")
+def test_insufficient_source_does_not_consume_quota(gen):
+    """沒有故事可講時，App 會告訴使用者這次不算在免費次數裡。"""
+    gen.return_value = _narration_result().model_copy(
+        update={"paragraphs": [], "insufficient_source": True}
+    )
+    usage = _FakeUsage(used=0)
+    client = TestClient(_make_app(usage=usage))
+
+    response = client.post("/narration", json=_NARRATION_BODY)
+
+    assert response.status_code == 200
+    assert usage.consumed == 0
+
+
 # ---------------------------------------------------------------------------
 # Hooks cache behaviour
 # ---------------------------------------------------------------------------

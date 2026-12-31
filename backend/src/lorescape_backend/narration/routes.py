@@ -91,7 +91,8 @@ def post_narration(
     reason to subscribe.
 
     Generation failures do not consume quota — consumption happens only
-    after a result is in hand.
+    after a result is in hand. Neither does ``insufficient_source``: there
+    is no story to listen to, and the app tells the user it was not counted.
 
     ``subscriptions`` is the healing gate (see ``SubscriptionChecker``), not
     the raw table repository: a purchase that hasn't landed a webhook row
@@ -123,6 +124,6 @@ def post_narration(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     cache.put(place_key, request.language, hook_id, result)
-    if not is_premium:
+    if not is_premium and not result.insufficient_source:
         usage.consume(user.user_id)
     return result

@@ -1,15 +1,16 @@
-import { Noto_Serif_TC, Noto_Sans_TC } from "next/font/google";
+import { Figtree, Noto_Sans_TC } from "next/font/google";
 
-export const notoSerifTc = Noto_Serif_TC({
+/// 和 App 相同：內文 Noto Sans TC，時間、數字與英文頁用 Figtree。
+export const notoSansTc = Noto_Sans_TC({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "900"],
-  variable: "--font-noto-serif-tc",
+  weight: ["400", "500", "700"],
+  variable: "--font-noto-sans-tc",
   display: "swap",
 });
 
-export const notoSansTc = Noto_Sans_TC({
+export const figtree = Figtree({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-noto-sans-tc",
+  variable: "--font-figtree",
   display: "swap",
 });

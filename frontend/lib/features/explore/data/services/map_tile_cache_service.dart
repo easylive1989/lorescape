@@ -15,14 +15,14 @@ class MapTileCacheService {
 
   static const String _rootName = 'lorescape_map_tiles';
 
-  /// 取得對應 [styleVersion] 的快取目錄，並順手刪掉其他版本的殘留，
+  /// 取得對應 [styleVersion] 與 [variant]（淺色／深色）的快取目錄，並順手刪掉其他版本的殘留，
   /// 避免每次改樣式都在使用者裝置上多留一份沒人會再讀的舊快取。
-  Future<Directory> folderForStyle(String styleVersion) async {
+  Future<Directory> folderForStyle(String styleVersion, String variant) async {
     final base = await getTemporaryDirectory();
     final root = Directory('${base.path}/$_rootName');
     await root.create(recursive: true);
 
-    final current = Directory('${root.path}/$styleVersion');
+    final current = Directory('${root.path}/${styleVersion}_$variant');
     await current.create(recursive: true);
     await _removeOtherVersions(root, keep: styleVersion);
     return current;
@@ -35,7 +35,7 @@ class MapTileCacheService {
     try {
       await for (final entity in root.list(followLinks: false)) {
         if (entity is! Directory) continue;
-        if (entity.path.split('/').last == keep) continue;
+        if (entity.path.split('/').last.startsWith('${keep}_')) continue;
         await entity.delete(recursive: true);
       }
     } on FileSystemException {

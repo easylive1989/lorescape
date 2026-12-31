@@ -1,5 +1,6 @@
 import 'package:context_app/app/config/api_config.dart';
 import 'package:context_app/features/explore/domain/models/place.dart';
+import 'package:context_app/features/journey/providers.dart';
 import 'package:context_app/features/narration/data/narration_api_client.dart';
 import 'package:context_app/features/narration/data/narration_api_service.dart';
 import 'package:context_app/features/narration/data/story_hook_api_service.dart';
@@ -14,6 +15,8 @@ import 'package:context_app/features/narration/presentation/controllers/narratio
 import 'package:context_app/features/narration/presentation/controllers/player_controller.dart';
 import 'package:context_app/features/narration/presentation/controllers/story_hook_controller.dart';
 import 'package:context_app/features/settings/domain/models/language.dart';
+import 'package:context_app/features/subscription/providers.dart';
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -59,9 +62,10 @@ final startNarrationUseCaseProvider = Provider<CreateNarrationUseCase>((ref) {
 
 /// NarrationGenerationController Provider — 管理導覽生成的狀態。
 final narrationGenerationControllerProvider =
-    AutoDisposeNotifierProvider<
+    AutoDisposeNotifierProviderFamily<
       NarrationGenerationController,
-      NarrationGenerationState
+      NarrationGenerationState,
+      String
     >(NarrationGenerationController.new);
 
 /// PlayerController Provider — 管理播放器狀態。
@@ -99,3 +103,17 @@ final storyHookControllerProvider =
       StoryHookState,
       StoryHookArgs
     >(StoryHookController.new);
+
+/// 今天還能不能免費聽一個新的故事；訂閱中不受限制，回傳 null。
+///
+/// 只是給使用者看的提示，真正的額度由 backend 把關。
+final hasFreeStoryTodayProvider = Provider.autoDispose<bool?>((ref) {
+  if (ref.watch(isPremiumProvider)) return null;
+  final stories = ref.watch(myJourneyProvider).valueOrNull;
+  if (stories == null) return null;
+  final now = DateTime.now();
+  return !stories.any((story) => DateUtils.isSameDay(story.createdAt, now));
+});
+
+/// 朗讀速度的倍數。這次開 App 期間記住，不另外存。
+final playbackSpeedProvider = StateProvider<double>((ref) => 1);

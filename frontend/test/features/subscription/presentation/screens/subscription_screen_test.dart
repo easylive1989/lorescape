@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../fakes/fake_auth_service.dart';
 import '../../../../fakes/fake_subscription_service.dart';
 import '../../../../helpers/pump_app.dart';
 
@@ -69,10 +70,6 @@ void main() {
 
         await _givenScreenOnRoute(tester, service);
 
-        await tester.scrollUntilVisible(
-          find.text('subscription.subscribe_yearly'),
-          100,
-        );
         await tester.tap(find.text('subscription.subscribe_yearly'));
         await tester.pumpAndSettle();
 
@@ -81,36 +78,48 @@ void main() {
       },
     );
 
-    testWidgets('given an anonymous user taps subscribe, '
-        'then a sign-in prompt is shown and no purchase is made', (
-      tester,
-    ) async {
+    testWidgets('given an anonymous user taps subscribe, when they close the '
+        'sign-in panel, then no purchase is made', (tester) async {
       final service = _serviceWith(_kAllPlans)
         ..stubPurchase(status: const SubscriptionStatus(isPremium: true));
 
       await _givenScreenOnRoute(tester, service, user: _anonUser);
 
-      await tester.scrollUntilVisible(
-        find.text('subscription.subscribe_yearly'),
-        100,
-      );
       await tester.tap(find.text('subscription.subscribe_yearly'));
       await tester.pumpAndSettle();
 
-      expect(find.text('subscription.login_required'), findsOneWidget);
+      expect(find.text('subscription.sign_in_first'), findsOneWidget);
+      await tester.tap(find.text('auth.not_now'));
+      await tester.pumpAndSettle();
       expect(service.purchaseCalls, isEmpty);
+    });
+
+    testWidgets('given an anonymous user taps subscribe, when they sign in, '
+        'then the purchase goes on under that account', (tester) async {
+      final service = _serviceWith(_kAllPlans)
+        ..stubPurchase(status: const SubscriptionStatus(isPremium: true));
+      await _givenScreenOnRoute(tester, service, user: _anonUser);
+
+      await tester.tap(find.text('subscription.subscribe_yearly'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('sign_in_google')));
+      await tester.pumpAndSettle();
+
+      expect(service.loggedInUserId, 'fake-google-user');
+      expect(service.purchaseCalls, [SubscriptionPeriod.yearly]);
+      expect(find.byType(SubscriptionScreen), findsNothing);
     });
 
     testWidgets(
       'given the service returns only weekly + monthly, when the screen loads, '
-      'then weekly is selected by default (yearly missing) and only two cards render',
+      'then the longest one is selected and only those two are listed',
       (tester) async {
         await _givenScreen(tester, _serviceWith(const [_kWeekly, _kMonthly]));
 
         expect(find.text('subscription.plan_weekly'), findsOneWidget);
         expect(find.text('subscription.plan_monthly'), findsOneWidget);
         expect(find.text('subscription.plan_yearly'), findsNothing);
-        expect(find.text('subscription.subscribe_weekly'), findsOneWidget);
+        expect(find.text('subscription.subscribe_monthly'), findsOneWidget);
       },
     );
 
@@ -123,10 +132,10 @@ void main() {
 
       await _givenScreen(tester, service);
 
-      expect(find.byKey(const ValueKey('planCard.retry')), findsOneWidget);
+      expect(find.text('visit.retry'), findsOneWidget);
 
       service.stubGetAvailablePlans(plans: _kAllPlans);
-      await tester.tap(find.byKey(const ValueKey('planCard.retry')));
+      await tester.tap(find.text('visit.retry'));
       await tester.pumpAndSettle();
 
       expect(find.text('NT\$900'), findsOneWidget);
@@ -139,7 +148,6 @@ void main() {
 
       await _givenScreen(tester, service);
 
-      await tester.scrollUntilVisible(find.text('subscription.restore'), 100);
       await tester.tap(find.text('subscription.restore'));
       await tester.pumpAndSettle();
 
@@ -207,12 +215,13 @@ Future<void> _givenScreen(
   Future<bool> Function(Uri)? launcher,
   AuthUser? user = _permanentUser,
 }) async {
+  _useTallPhone(tester);
   await pumpScreen(
     tester,
     child: SubscriptionScreen(launchUrl: launcher),
     overrides: [
       subscriptionServiceProvider.overrideWithValue(service),
-      currentUserProvider.overrideWithValue(user),
+      authServiceProvider.overrideWithValue(FakeAuthService(initialUser: user)),
     ],
   );
   await tester.pumpAndSettle();
@@ -223,6 +232,7 @@ Future<void> _givenScreenOnRoute(
   FakeSubscriptionService service, {
   AuthUser? user = _permanentUser,
 }) async {
+  _useTallPhone(tester);
   await pumpRouterApp(
     tester,
     routes: [
@@ -234,12 +244,18 @@ Future<void> _givenScreenOnRoute(
     ],
     overrides: [
       subscriptionServiceProvider.overrideWithValue(service),
-      currentUserProvider.overrideWithValue(user),
+      authServiceProvider.overrideWithValue(FakeAuthService(initialUser: user)),
     ],
   );
   final context = tester.element(find.byType(_Host));
   GoRouter.of(context).push('/subscription');
   await tester.pumpAndSettle();
+}
+
+void _useTallPhone(WidgetTester tester) {
+  tester.view.physicalSize = const Size(390, 1200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
 }
 
 class _Host extends StatelessWidget {

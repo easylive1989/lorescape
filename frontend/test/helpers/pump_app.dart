@@ -16,19 +16,21 @@ Future<void> initTestEnvironment() async {
   await EasyLocalization.ensureInitialized();
 }
 
-/// AssetLoader that returns no translations so `tr()` always returns the key.
+/// AssetLoader that by default has no translations, so `tr()` returns the key.
 ///
 /// Keeping translations out of the tests lets assertions match the raw
 /// i18n key, which is both deterministic and locale-independent.
-class _EmptyAssetLoader extends AssetLoader {
-  const _EmptyAssetLoader();
+class _FixedAssetLoader extends AssetLoader {
+  const _FixedAssetLoader([this.translations = const {}]);
+
+  final Map<String, dynamic> translations;
 
   @override
   Future<Map<String, dynamic>?> load(String path, Locale locale) async =>
-      <String, dynamic>{};
+      translations;
 }
 
-const _kEmptyAssetLoader = _EmptyAssetLoader();
+const _kEmptyAssetLoader = _FixedAssetLoader();
 
 /// Pumps [child] inside a minimal app host with [EasyLocalization],
 /// [ProviderScope] and a [MaterialApp] wrapper.
@@ -71,6 +73,7 @@ Future<void> pumpScreen(
 ///
 /// Pass the list of [routes] the test cares about along with an optional
 /// [initialLocation]. Provider [overrides] replace production services.
+/// [translations] is only for texts whose real length matters.
 Future<void> pumpRouterApp(
   WidgetTester tester, {
   required List<RouteBase> routes,
@@ -78,6 +81,7 @@ Future<void> pumpRouterApp(
   Object? initialExtra,
   List<Override> overrides = const [],
   Locale locale = const Locale('zh', 'TW'),
+  Map<String, dynamic> translations = const {},
 }) async {
   final router = GoRouter(
     initialLocation: initialLocation,
@@ -85,22 +89,39 @@ Future<void> pumpRouterApp(
     routes: routes,
   );
 
+  await pumpRouterConfig(
+    tester,
+    router: Provider((_) => router),
+    overrides: overrides,
+    locale: locale,
+    translations: translations,
+  );
+}
+
+/// Pumps the app around an existing [router] provider, such as the real one.
+Future<void> pumpRouterConfig(
+  WidgetTester tester, {
+  required ProviderListenable<GoRouter> router,
+  List<Override> overrides = const [],
+  Locale locale = const Locale('zh', 'TW'),
+  Map<String, dynamic> translations = const {},
+}) async {
   await tester.pumpWidget(
     EasyLocalization(
       supportedLocales: const [Locale('zh', 'TW'), Locale('en')],
       path: 'assets/translations',
       fallbackLocale: locale,
       startLocale: locale,
-      assetLoader: _kEmptyAssetLoader,
+      assetLoader: _FixedAssetLoader(translations),
       useOnlyLangCode: false,
       child: ProviderScope(
         overrides: overrides,
-        child: Builder(
-          builder: (context) => MaterialApp.router(
+        child: Consumer(
+          builder: (context, ref, _) => MaterialApp.router(
             locale: context.locale,
             supportedLocales: context.supportedLocales,
             localizationsDelegates: context.localizationDelegates,
-            routerConfig: router,
+            routerConfig: ref.watch(router),
           ),
         ),
       ),

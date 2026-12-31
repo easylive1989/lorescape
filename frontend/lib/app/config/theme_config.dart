@@ -1,25 +1,20 @@
-import 'package:context_app/app/config/appearance_options.dart';
 import 'package:context_app/app/config/lorescape_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Builds the warm "Field Journal" light theme from resolved [tokens].
-///
-/// Headlines use Noto Serif TC (or Noto Sans TC when [headlineFont] is
-/// [HeadlineFont.sans]); body text uses Noto Sans TC. The returned
-/// [ThemeData] registers [LorescapeTokens] so widgets can read warm tokens
-/// not covered by the standard [ColorScheme].
+/// 由 [tokens] 組出 App 的 [ThemeData]。文字一律 Noto Sans TC；時間與數字
+/// 用 [numeralStyle]。
 ThemeData buildLorescapeTheme({
   required LorescapeTokens tokens,
-  required HeadlineFont headlineFont,
+  required Brightness brightness,
 }) {
   final colorScheme =
       ColorScheme.fromSeed(
         seedColor: tokens.clay,
-        brightness: Brightness.light,
+        brightness: brightness,
       ).copyWith(
         primary: tokens.clay,
-        onPrimary: const Color(0xFFFBF1E9),
+        onPrimary: tokens.onClay,
         primaryContainer: tokens.clayTint,
         onPrimaryContainer: tokens.clayDeep,
         secondary: tokens.ink2,
@@ -27,7 +22,7 @@ ThemeData buildLorescapeTheme({
         secondaryContainer: tokens.paperSunk,
         onSecondaryContainer: tokens.ink,
         tertiary: tokens.clayDeep,
-        onTertiary: const Color(0xFFFBF1E9),
+        onTertiary: tokens.onClay,
         tertiaryContainer: tokens.clayTint,
         onTertiaryContainer: tokens.clayDeep,
         surface: tokens.paper,
@@ -40,10 +35,11 @@ ThemeData buildLorescapeTheme({
       );
 
   TextStyle headline(double size, {FontWeight weight = FontWeight.w700}) {
-    final base = headlineFont == HeadlineFont.sans
-        ? GoogleFonts.notoSansTc
-        : GoogleFonts.notoSerifTc;
-    return base(fontSize: size, fontWeight: weight, color: tokens.ink);
+    return GoogleFonts.notoSansTc(
+      fontSize: size,
+      fontWeight: weight,
+      color: tokens.ink,
+    );
   }
 
   final textTheme = TextTheme(
@@ -107,13 +103,11 @@ ThemeData buildLorescapeTheme({
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: tokens.clay,
-        foregroundColor: const Color(0xFFFBF1E9),
+        foregroundColor: tokens.onClay,
         elevation: 0,
         minimumSize: const Size.fromHeight(52),
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(tokens.rLg),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(34)),
         textStyle: GoogleFonts.notoSansTc(
           fontSize: 16,
           fontWeight: FontWeight.w600,
@@ -127,9 +121,7 @@ ThemeData buildLorescapeTheme({
         minimumSize: const Size.fromHeight(52),
         padding: const EdgeInsets.symmetric(horizontal: 20),
         side: BorderSide(color: tokens.line),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(tokens.rLg),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(34)),
         textStyle: GoogleFonts.notoSansTc(
           fontSize: 16,
           fontWeight: FontWeight.w600,
@@ -141,7 +133,7 @@ ThemeData buildLorescapeTheme({
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: tokens.clay,
-      foregroundColor: const Color(0xFFFBF1E9),
+      foregroundColor: tokens.onClay,
       elevation: 0,
       shape: const CircleBorder(),
     ),
@@ -152,11 +144,11 @@ ThemeData buildLorescapeTheme({
       hintStyle: GoogleFonts.notoSansTc(color: tokens.ink3),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(tokens.rMd),
-        borderSide: BorderSide(color: tokens.line),
+        borderSide: BorderSide(color: tokens.lineStrong),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(tokens.rMd),
-        borderSide: BorderSide(color: tokens.line),
+        borderSide: BorderSide(color: tokens.lineStrong),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(tokens.rMd),
@@ -174,6 +166,22 @@ ThemeData buildLorescapeTheme({
       shape: const StadiumBorder(),
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
     ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      insetPadding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      elevation: 0,
+      backgroundColor: tokens.ink,
+      actionTextColor: tokens.paper,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(tokens.rXl),
+      ),
+      contentTextStyle: GoogleFonts.notoSansTc(
+        fontSize: 15,
+        height: 1.5,
+        fontWeight: FontWeight.w600,
+        color: tokens.paper,
+      ),
+    ),
     dividerTheme: DividerThemeData(color: tokens.line, thickness: 1, space: 1),
     dialogTheme: DialogThemeData(
       backgroundColor: tokens.paper,
@@ -190,3 +198,21 @@ ThemeData buildLorescapeTheme({
     ),
   );
 }
+
+/// 時間、日期這類數字用的字體：等寬數字，時間軸上才會上下對齊。
+TextStyle numeralStyle({
+  required double fontSize,
+  required Color color,
+  FontWeight fontWeight = FontWeight.w500,
+}) =>
+    GoogleFonts.figtree(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    ).copyWith(
+      // Figtree 沒有中文，「公尺」這類單位跟著內文字體走。
+      fontFamilyFallback: [
+        GoogleFonts.notoSansTc(fontWeight: fontWeight).fontFamily!,
+      ],
+    );

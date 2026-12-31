@@ -15,6 +15,7 @@ import 'package:context_app/features/sync/domain/services/sync_coordinator.dart'
 import 'package:context_app/features/sync/domain/services/sync_engine.dart';
 import 'package:context_app/features/sync/providers.dart';
 import 'package:context_app/features/trip/domain/models/trip.dart';
+import 'package:context_app/features/visit/domain/models/visit.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,6 +71,9 @@ class _SpyCoordinator implements SyncCoordinator {
 
   @override
   SyncEngine<Trip> get trip => throw UnimplementedError();
+
+  @override
+  SyncEngine<Visit> get visit => throw UnimplementedError();
 }
 
 /// 讓 stream 事件與 Riverpod 的通知都跑完。
@@ -97,6 +101,9 @@ class _FailingCoordinator implements SyncCoordinator {
 
   @override
   SyncEngine<Trip> get trip => throw UnimplementedError();
+
+  @override
+  SyncEngine<Visit> get visit => throw UnimplementedError();
 }
 
 ProviderContainer _container({AuthUser? user, SyncCoordinator? coordinator}) {

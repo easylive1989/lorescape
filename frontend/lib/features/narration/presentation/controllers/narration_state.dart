@@ -146,12 +146,6 @@ class NarrationState extends Equatable {
     );
   }
 
-  bool get canSkipNext {
-    if (content == null) return false;
-    final currentIndex = currentSegmentIndex ?? 0;
-    return currentIndex < content!.segments.length - 1;
-  }
-
   bool get canSkipPrevious {
     if (content == null) return false;
     final currentIndex = currentSegmentIndex ?? 0;

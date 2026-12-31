@@ -18,6 +18,7 @@ import 'package:context_app/features/narration/domain/services/narration_service
 import 'package:context_app/features/narration/providers.dart';
 import 'package:context_app/features/settings/domain/models/language.dart';
 import 'package:context_app/features/trip/providers.dart';
+import 'package:context_app/features/visit/providers.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +26,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../fakes/in_memory_journey_repository.dart';
 import '../../../fakes/in_memory_trip_repository.dart';
+import '../../../fakes/in_memory_visit_repository.dart';
 import '../../../fakes/recording_analytics_service.dart';
 
 const _place = Place(
@@ -65,25 +67,31 @@ void main() {
         addTearDown(container.dispose);
 
         final controller = container.read(
-          narrationGenerationControllerProvider.notifier,
+          narrationGenerationControllerProvider(_place.id).notifier,
         );
 
         await controller.generate(place: _place, language: Language.english);
         expect(
-          container.read(narrationGenerationControllerProvider).hasError,
+          container
+              .read(narrationGenerationControllerProvider(_place.id))
+              .hasError,
           isTrue,
         );
         expect(await journey.getAll(), isEmpty);
 
         controller.reset();
         expect(
-          container.read(narrationGenerationControllerProvider).isIdle,
+          container
+              .read(narrationGenerationControllerProvider(_place.id))
+              .isIdle,
           isTrue,
         );
 
         await controller.generate(place: _place, language: Language.english);
 
-        final state = container.read(narrationGenerationControllerProvider);
+        final state = container.read(
+          narrationGenerationControllerProvider(_place.id),
+        );
         expect(state.isSuccess, isTrue);
         expect(state.content?.text, contains('recovery text'));
         expect(
@@ -126,12 +134,12 @@ void main() {
         addTearDown(container.dispose);
 
         final controller = container.read(
-          narrationGenerationControllerProvider.notifier,
+          narrationGenerationControllerProvider(_place.id).notifier,
         );
 
         await controller.generate(place: _place, language: Language.english);
         final errorState = container.read(
-          narrationGenerationControllerProvider,
+          narrationGenerationControllerProvider(_place.id),
         );
         expect(errorState.hasError, isTrue);
         expect(errorState.errorType?.isRetryable, isFalse);
@@ -142,7 +150,9 @@ void main() {
         await controller.generate(place: _place, language: Language.english);
 
         expect(
-          container.read(narrationGenerationControllerProvider).isSuccess,
+          container
+              .read(narrationGenerationControllerProvider(_place.id))
+              .isSuccess,
           isTrue,
         );
       },
@@ -163,6 +173,7 @@ ProviderContainer _buildContainer({
         journey ?? InMemoryJourneyRepository(),
       ),
       tripRepositoryProvider.overrideWithValue(InMemoryTripRepository()),
+      visitRepositoryProvider.overrideWithValue(InMemoryVisitRepository()),
       analyticsEmitterProvider.overrideWithValue(
         AnalyticsEmitter(
           consentEnabled: () async => true,

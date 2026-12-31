@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:context_app/features/analytics/providers.dart';
 import 'package:context_app/features/settings/data/local_settings_preferences_repository.dart';
-import 'package:context_app/features/settings/domain/models/appearance_state.dart';
 import 'package:context_app/features/settings/domain/models/language.dart';
 import 'package:context_app/features/settings/domain/repositories/settings_preferences_repository.dart';
-import 'package:context_app/features/settings/presentation/controllers/settings_controller.dart';
+import 'package:context_app/features/settings/presentation/controllers/switch_preference.dart';
 import 'package:context_app/features/settings/presentation/controllers/language_provider.dart';
 
 // ============================================================================
@@ -30,7 +30,7 @@ final appInfoProvider = FutureProvider<PackageInfo>((ref) async {
 /// Provider for formatted app version string
 final appVersionStringProvider = FutureProvider<String>((ref) async {
   final packageInfo = await ref.watch(appInfoProvider.future);
-  return 'Version ${packageInfo.version} (Build ${packageInfo.buildNumber})';
+  return 'Lorescape ${packageInfo.version} (${packageInfo.buildNumber})';
 });
 
 // ============================================================================
@@ -43,21 +43,21 @@ final currentLanguageProvider = NotifierProvider<LanguageNotifier, Language>(
 );
 
 // ============================================================================
-// Controller Providers
+// Preferences
 // ============================================================================
 
-/// 設定控制器 Provider
-final settingsControllerProvider =
-    NotifierProvider<SettingsController, AsyncValue<void>>(
-      SettingsController.new,
-    );
-
-// ============================================================================
-// Appearance Providers (Field Journal theme)
-// ============================================================================
-
-/// Fixed Field Journal appearance (amber accent, sepia reading surface, sans
-/// headline). The appearance is no longer user-configurable.
-final appearanceProvider = Provider<AppearanceState>(
-  (ref) => const AppearanceState(),
+/// 只用 Wi-Fi 傳照片。預設開著：出國時行動網路很貴。
+final wifiOnlyUploadProvider = NotifierProvider<SwitchPreference, bool>(
+  () => SwitchPreference('photos_wifi_only', initial: true),
 );
+
+/// 每晚提醒看今天拍的照片。
+final photoReminderEnabledProvider = NotifierProvider<SwitchPreference, bool>(
+  () => SwitchPreference('photo_reminder', initial: false),
+);
+
+/// 有沒有自己選過語言；沒有就是跟著手機。鍵名是 easy_localization 存的那個。
+final followsSystemLanguageProvider = Provider.autoDispose<bool>((ref) {
+  final prefs = ref.watch(sharedPreferencesProvider).valueOrNull;
+  return prefs?.getString('locale') == null;
+});

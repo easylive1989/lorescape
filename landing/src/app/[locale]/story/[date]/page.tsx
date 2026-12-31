@@ -7,6 +7,8 @@ import {
   isValidStoryDate,
   getPublishedStorySlugs,
 } from "@/lib/dailyStory";
+import Footer from "@/components/Footer";
+import Navbar from "@/components/Navbar";
 import StoreButtons from "@/components/StoreButtons";
 
 type Params = { locale: string; date: string };
@@ -71,53 +73,57 @@ export default async function StoryPage({ params }: { params: Params }) {
 
   if (!story) {
     return (
-      <main className="story-page story-page--empty">
-        <p className="story-eyebrow">{d.story.eyebrow}</p>
-        <h1 className="story-title">{d.story.notFoundTitle}</h1>
-        <p className="story-body">{d.story.notFoundBody}</p>
-        <div className="story-cta">
-          <StoreButtons
-            location="story"
-            variant="light"
-            labels={d.storeButtons}
-          />
-        </div>
-      </main>
+      <>
+        <Navbar d={d} homeHref={`/${locale}`} />
+        <main className="story-page">
+          <p className="story-eyebrow">{d.story.eyebrow}</p>
+          <h1 className="story-title">{d.story.notFoundTitle}</h1>
+          <p className="story-body">{d.story.notFoundBody}</p>
+          <div className="stores">
+            <StoreButtons location="story" labels={d.storeButtons} />
+          </div>
+        </main>
+        <Footer d={d} homeHref={`/${locale}`} locale={locale} />
+      </>
     );
   }
 
   return (
-    <main className="story-page">
-      {story.imageUrl && (
-        <figure className="story-figure">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            className="story-cover"
-            src={story.imageUrl}
-            alt={story.placeName}
-          />
-          {story.imageAttribution && (
-            <figcaption className="story-cover-credit">
-              📷 {story.imageAttribution}
-            </figcaption>
-          )}
-        </figure>
-      )}
-      <p className="story-eyebrow">{d.story.eyebrow}</p>
-      <p className="story-meta">
-        {story.placeName} · {story.placeLocation} · {story.era}
-      </p>
-      <h1 className="story-title">{story.title}</h1>
-      {story.hook && <p className="story-hook">{story.hook}</p>}
-      {story.paragraphs.map((p, i) => (
-        <p key={i} className="story-body">
-          {p}
+    <>
+      <Navbar d={d} homeHref={`/${locale}`} />
+      <main className="story-page">
+        {story.imageUrl && (
+          <figure className="story-figure">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              className="story-cover"
+              src={story.imageUrl}
+              alt={story.placeName}
+            />
+            {story.imageAttribution && (
+              <figcaption className="story-cover-credit">
+                {story.imageAttribution}
+              </figcaption>
+            )}
+          </figure>
+        )}
+        <p className="story-eyebrow">{d.story.eyebrow}</p>
+        <p className="story-meta">
+          {story.placeName} · {story.placeLocation} · {story.era}
         </p>
-      ))}
-      <p className="story-continue">{d.story.continueCta}</p>
-      <div className="story-cta">
-        <StoreButtons location="story" variant="light" labels={d.storeButtons} />
-      </div>
-    </main>
+        <h1 className="story-title">{story.title}</h1>
+        {story.hook && <p className="story-hook">{story.hook}</p>}
+        {story.paragraphs.map((p, i) => (
+          <p key={i} className="story-body">
+            {p}
+          </p>
+        ))}
+        <p className="story-continue">{d.story.continueCta}</p>
+        <div className="stores">
+          <StoreButtons location="story" labels={d.storeButtons} />
+        </div>
+      </main>
+      <Footer d={d} homeHref={`/${locale}`} locale={locale} />
+    </>
   );
 }

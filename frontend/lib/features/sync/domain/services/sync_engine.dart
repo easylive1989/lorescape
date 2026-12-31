@@ -39,6 +39,8 @@ class SyncEngine<T> {
     required this.remote,
     required this.loadLocal,
     required this.saveLocal,
+    this.findLocal,
+    this.accountId,
   });
 
   static final _log = Logger('SyncEngine');
@@ -48,6 +50,14 @@ class SyncEngine<T> {
   final Future<List<T>> Function() loadLocal;
   final Future<void> Function(T item) saveLocal;
 
+  /// 重讀本機最新的一份。抓遠端要一段時間，期間使用者可能又改過或刪掉了，
+  /// 給了它，就不會把舊的一份推上去，也不會用遠端的蓋掉剛改的。
+  final Future<T?> Function(String id)? findLocal;
+
+  /// 目前的帳號。同步到一半換了人就停手，否則會把上一個人的資料存進、或推給
+  /// 下一個人。
+  final String? Function()? accountId;
+
   /// Pull from remote, merge with local by `updatedAt`, then write back
   /// local-only or newer items to both sides.
   ///
@@ -55,6 +65,8 @@ class SyncEngine<T> {
   /// log 的話，整條同步壞掉在畫面上是完全看不出來的（見 SyncStatus 的說明）。
   Future<SyncRunResult> fullSync() async {
     final errors = <String>[];
+    final account = accountId?.call();
+    bool switched() => accountId?.call() != account;
     final List<T> local;
     final List<T> remoteItems;
     try {
@@ -75,7 +87,16 @@ class SyncEngine<T> {
 
     var pulled = 0;
     for (final item in result.toApplyLocally) {
+      if (switched()) break;
       try {
+        final current = await findLocal?.call(descriptor.idOf(item));
+        if (current != null &&
+            !descriptor
+                .updatedAtOf(item)
+                .isAfter(descriptor.updatedAtOf(current))) {
+          continue;
+        }
+        if (switched()) break;
         await saveLocal(item);
         pulled++;
       } catch (e, stack) {
@@ -84,8 +105,12 @@ class SyncEngine<T> {
       }
     }
     var pushed = 0;
-    for (final item in result.toPush) {
+    for (final stale in result.toPush) {
+      if (switched()) break;
       try {
+        final find = findLocal;
+        final item = find == null ? stale : await find(descriptor.idOf(stale));
+        if (item == null || switched()) continue;
         await remote.upsert(item);
         pushed++;
       } catch (e, stack) {

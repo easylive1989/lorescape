@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:context_app/features/explore/presentation/widgets/lorescape_map.dart';
 import 'package:context_app/features/explore/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -108,7 +107,7 @@ Future<void> _givenLorescapeMap(
     // 用 factory 而非現成的 Future：先建好的 Future.error 在被 provider
     // 接手前就成了 unhandled error，測試框架會直接判定失敗。
     overrides: [
-      mapStyleProvider.overrideWith((ref) => style()),
+      mapStyleProvider.overrideWith((ref, _) => style()),
       // 版本只用來決定快取目錄名稱，測試裡給個固定值即可；不 override 的話
       // 會去讀 asset，在測試環境拿不到而讓地圖永遠停在載入中。
       mapStyleVersionProvider.overrideWith((ref) async => 'test'),

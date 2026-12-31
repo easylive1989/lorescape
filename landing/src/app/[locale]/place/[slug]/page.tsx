@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getDictionary } from "@/i18n/dictionaries";
 import { isLocale, type Locale } from "@/i18n/config";
 import { getPlace, placeSlugs } from "@/lib/places";
+import Footer from "@/components/Footer";
+import Navbar from "@/components/Navbar";
 import StoreButtons from "@/components/StoreButtons";
 
 type Params = { locale: string; slug: string };
@@ -63,22 +65,26 @@ export default function PlacePage({ params }: { params: Params }) {
   const d = getDictionary(locale);
 
   return (
-    <main className="story-page">
-      <p className="story-eyebrow">{c.eyebrow}</p>
-      <p className="story-meta">
-        {c.placeName} · {c.placeLocation} · {c.era}
-      </p>
-      <h1 className="story-title">{c.title}</h1>
-      <p className="story-hook">{c.hook}</p>
-      {c.paragraphs.map((p, i) => (
-        <p key={i} className="story-body">
-          {p}
+    <>
+      <Navbar d={d} homeHref={`/${locale}`} />
+      <main className="story-page">
+        <p className="story-eyebrow">{c.eyebrow}</p>
+        <p className="story-meta">
+          {c.placeName} · {c.placeLocation} · {c.era}
         </p>
-      ))}
-      <p className="story-continue">{c.continueCta}</p>
-      <div className="story-cta">
-        <StoreButtons location="place" variant="light" labels={d.storeButtons} />
-      </div>
-    </main>
+        <h1 className="story-title">{c.title}</h1>
+        <p className="story-hook">{c.hook}</p>
+        {c.paragraphs.map((p, i) => (
+          <p key={i} className="story-body">
+            {p}
+          </p>
+        ))}
+        <p className="story-continue">{c.continueCta}</p>
+        <div className="stores">
+          <StoreButtons location="place" labels={d.storeButtons} />
+        </div>
+      </main>
+      <Footer d={d} homeHref={`/${locale}`} locale={locale} />
+    </>
   );
 }

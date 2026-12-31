@@ -2,23 +2,26 @@
 
 import { useEffect, useState } from "react";
 import DownloadLink from "./DownloadLink";
-import { showDownloadLinks } from "@/lib/downloadLinks";
+import { showDownloadLinks, type DownloadPlatform } from "@/lib/downloadLinks";
 import BrandSeal from "./BrandSeal";
 import LocaleSwitch from "./LocaleSwitch";
 import type { Dict } from "@/i18n/dictionaries";
 
-/// Sticky top navigation that gains a translucent backdrop once the page is
-/// scrolled past the hero, matching the approved design.
+/// 頂部導覽列。首頁一開始疊在照片上（[onPhoto]），捲下去才有底色。
 export default function Navbar({
   d,
   homeHref,
+  onPhoto = false,
 }: {
   d: Dict;
   homeHref: string;
+  onPhoto?: boolean;
 }) {
   const [scrolled, setScrolled] = useState(false);
+  const [platform, setPlatform] = useState<DownloadPlatform>("ios");
 
   useEffect(() => {
+    if (/android/i.test(navigator.userAgent)) setPlatform("android");
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -26,11 +29,9 @@ export default function Navbar({
   }, []);
 
   return (
-    <header className={`nav${scrolled ? " scrolled" : ""}`}>
-      <a className="brand" href="#top">
-        <span className="seal">
-          <BrandSeal />
-        </span>
+    <header className={`nav${onPhoto && !scrolled ? " nav--photo" : ""}`}>
+      <a className="brand" href={homeHref || "#top"}>
+        <BrandSeal />
         Lorescape
       </a>
       <nav className="nav__links">
@@ -40,26 +41,13 @@ export default function Navbar({
           </a>
         ))}
       </nav>
-      <span className="nav__spacer" />
       <LocaleSwitch label={d.nav.switchTo} />
       {showDownloadLinks && (
         <DownloadLink
-          platform="ios"
+          platform={platform}
           location="navbar"
-          className="btn btn--primary"
+          className="nav__get"
         >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M12 5v12" />
-            <path d="M7 12l5 5 5-5" />
-            <path d="M5 20h14" />
-          </svg>
           {d.nav.downloadApp}
         </DownloadLink>
       )}

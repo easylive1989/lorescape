@@ -9,10 +9,10 @@ description: lorescape.app 落地頁文案撰寫與審查 — 為 lorescape.app�
 
 讀 **`MARKETING.md`**（專案根目錄）— 取得：
 
-- **Value Prop（主）：** 任何景點，一鍵生成有溫度的真實故事，並以純淨語音朗讀——讓你抬頭看世界，耳邊有故事。
-- **Differentiators：** Wikipedia grounding、2–3 故事角度自選、逐句高亮語音、每日故事推播、文化足跡日誌。
+- **Value Prop（主）：** 旅途中按一下就記好，回家不用從頭整理。故事是第二順位：好奇眼前的景點，就聽一段有來源的故事。
+- **Differentiators：** 不用先建旅程、不用打地名、自動挑清楚的照片、事後從相簿補記、不登入也能用；故事以 Wikipedia 等公開資料為本。
 - **ICP：** 25–45 歲深度知性旅人，自由行，台灣為核心，兼顧全球華語與英語旅人。
-- **Brand Voice：** 沉靜、知性、有溫度。第二人稱「你」，情境開場，強調「史實為本」。不用誇張語氣，不堆砌功能清單。
+- **Brand Voice：** 白話、句子短，直接講使用情境。第二人稱「你」。不用誇張語氣，不堆砌功能清單。
 
 目標 URL：**`https://lorescape.app`**
 文案對應：`landing/src/i18n/dictionaries.ts`（`Dict` interface）
@@ -25,7 +25,7 @@ CTA：App Store（`https://apps.apple.com/tw/app/讀景/id6751904060`）與 Goog
 從 `MARKETING.md` 讀取。只詢問以下未涵蓋項目：
 
 1. **任務類型** — 全頁新寫、局部改寫，或純審查？
-2. **目標區塊** — 全頁 / hero / manifesto / 特定 section？
+2. **目標區塊** — 全頁 / hero / 特定 section？
 3. **流量來源** — 冷（廣告）、暖（內容/SEO）、熱（口碑/轉推）？影響 awareness level。
 4. **可用社會證明** — 下載數、使用者評語、媒體報導（若有）？
 5. **語言優先** — zh-TW 先寫再翻 en，或同步雙語？
@@ -40,13 +40,13 @@ CTA：App Store（`https://apps.apple.com/tw/app/讀景/id6751904060`）與 Goog
 
 | Section | Dict key(s) | 目的 | 感知層次 |
 |---------|-------------|------|----------|
-| **Hero** | `hero.*` | 情境開場 + 主承諾 + CTA | 感知 — 觸發「站在景點前」的畫面 |
-| **Manifesto** | `manifesto.*` | 知性宣言，建立情感連結 | 感知 — 讓深度旅人認出自己 |
-| **Local Stories** | `localStories.*` | 展示故事深度範例 | 脈絡 — 讓「即時生成」不抽象 |
-| **Many Angles** | `manyAngles.*` | 2–3 視角自選，強調自由 | 脈絡 — 差異化：非單一制式內容 |
-| **Features / Benefits** | （其他 Dict key）| 以結果語言說功能 | 脈絡 — Wikipedia grounding、語音高亮 |
-| **Daily Story** | （推播功能區塊）| 養成每日習慣 | 許可 — 降低下載門檻 |
-| **CTA** | `storeButtons.*`、`nav.downloadApp` | App Store / Google Play | 許可 — 明確行動 |
+| **Hero** | `hero.*` | 主承諾 + CTA + App 首頁畫面 | 感知：看得出是旅遊紀錄 App |
+| **一天的用法** | `day.*` | 依時間講四步：記下、聽故事、挑照片、整趟旅程，各配一張 App 畫面 | 脈絡：想像自己怎麼用 |
+| **不用你做的事** | `ease.*` | 三個省下的步驟 | 脈絡：差異化 |
+| **故事** | `stories.*` | 一則故事範例 + 來源說明 + 景點頁連結 | 脈絡：故事有依據 |
+| **照片是你的** | `privacy.*` | 不登入不上傳、備份範圍 | 許可：放心 |
+| **費用** | `pricing.*` | 紀錄免費，訂閱只管故事次數 | 許可：降低門檻 |
+| **CTA** | `finalCTA.*`、`storeButtons.*` | App Store / Google Play | 許可：明確行動 |
 
 ### 審核閘門
 
@@ -67,9 +67,7 @@ CTA：App Store（`https://apps.apple.com/tw/app/讀景/id6751904060`）與 Goog
 ```typescript
 // 範例輸出格式（對應 dictionaries.ts）
 hero: {
-  pill: "zh: ...",          // en: "..."
-  headlineTop: "zh: ...",   // en: "..."
-  headlineClay: "zh: ...",  // en: "..."
+  h1: ["zh: ..."],          // en: ["..."]（每個元素一行）
   lede: "zh: ...",          // en: "..."
 }
 ```
@@ -77,7 +75,7 @@ hero: {
 ### Brand Voice 執行規則
 
 - **第二人稱「你」**：中文全程使用，英文使用 "you"。
-- **情境開場**：Hero/manifesto 以「當你站在…」「你曾走過…」等畫面感句型起始。
+- **情境開場**：以旅途中的時刻起始（到了、晚上、回家後）。
 - **史實為本**：每處提及故事生成，附帶「Wikipedia 事實驗證」或「grounded in Wikipedia」。
 - **句子長度**：中文 ≤ 40 字元，英文 ≤ 20 words。
 - **CTA 文字**：動作動詞 + 結果（「免費下載，出發就用」非「立即下載」）。
@@ -121,17 +119,13 @@ hero: {
 
 ## Hero（dictionaries.ts: hero.*）
 zh-TW:
-- pill: ...
-- headlineTop: ...
-- headlineClay: ...
+- h1: ...
 - lede: ...
 en:
-- pill: ...
-- headlineTop: ...
-- headlineClay: ...
+- h1: ...
 - lede: ...
 
-## Manifesto（dictionaries.ts: manifesto.*）
+## 一天的用法（dictionaries.ts: day.*）
 zh-TW: ...
 en: ...
 

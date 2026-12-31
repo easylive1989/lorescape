@@ -118,6 +118,15 @@ dependencies:
   firebase_app_check: 0.4.4+1
   marionette_flutter: ^0.6.0
 
+  # 旅程紀錄：App 內拍照、備份前壓縮照片（見 docs/adr/0011）
+  camera: ^0.12.2
+  flutter_image_compress: ^2.5.2
+  image_picker: ^1.2.4
+  exif: ^3.3.0
+  # 這兩個停在舊的大版本：新版要 AGP 8.12 以上，專案目前是 8.7。
+  connectivity_plus: ^6.1.5
+  flutter_local_notifications: ^19.5.0
+  timezone: ^0.10.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -147,7 +156,6 @@ flutter:
 
   assets:
     - assets/images/
-    - assets/images/categories/
     - assets/images/onboarding/
     - assets/images/subscription/
     - assets/images/splash_mark.png

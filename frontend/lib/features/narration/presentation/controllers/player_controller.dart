@@ -41,6 +41,11 @@ class PlayerController extends AutoDisposeNotifier<NarrationState> {
     Place place,
     NarrationContent content,
   ) async {
+    // 拍照時就開始播的那個故事，打開播放頁要接著唸，不能從頭來。
+    if (state.content == content && (state.isPlaying || state.isCompleted)) {
+      return;
+    }
+
     // 立即顯示內容，TTS 初始化期間播放鈕暫時停用
     state = NarrationState(
       place: place,
@@ -51,6 +56,7 @@ class PlayerController extends AutoDisposeNotifier<NarrationState> {
     // 初始化 TtsService
     await _ttsService.initialize();
     await _ttsService.setLanguage(content.language);
+    await _ttsService.setSpeed(ref.read(playbackSpeedProvider));
 
     // 更新狀態為就緒
     state = state.ready(place, content);
@@ -222,16 +228,11 @@ class PlayerController extends AutoDisposeNotifier<NarrationState> {
     }
   }
 
-  /// 跳到下一段
-  Future<void> skipToNextSegment() async {
-    if (state.content == null) return;
-
-    final currentIndex = state.currentSegmentIndex ?? 0;
-    final nextIndex = currentIndex + 1;
-
-    if (nextIndex < state.content!.segments.length) {
-      await skipToSegment(nextIndex);
-    }
+  /// 換語速。朗讀引擎只在開始唸的時候吃語速，所以唸到一半要從這一句重來。
+  Future<void> setSpeed(double speed) async {
+    ref.read(playbackSpeedProvider.notifier).state = speed;
+    await _ttsService.setSpeed(speed);
+    if (state.isPlaying) await skipToSegment(state.currentSegmentIndex ?? 0);
   }
 
   /// 跳到上一段

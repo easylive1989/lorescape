@@ -1,13 +1,8 @@
-import 'package:context_app/app/config/lorescape_tokens.dart';
 import 'package:context_app/features/explore/domain/models/place.dart';
 import 'package:context_app/features/narration/domain/models/grounding_info.dart';
 import 'package:context_app/features/narration/domain/models/narration_content.dart';
 import 'package:context_app/features/narration/presentation/screens/narration_screen.dart';
-import 'package:context_app/features/narration/presentation/widgets/editorial_hero.dart';
-import 'package:context_app/features/narration/presentation/widgets/narration_control_panel.dart';
-import 'package:context_app/features/narration/presentation/widgets/narration_transcript_area.dart';
 import 'package:context_app/features/narration/providers.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../fakes/fake_tts_service.dart';
@@ -20,46 +15,96 @@ void main() {
   });
 
   group('NarrationScreen', () {
-    testWidgets('given a place and narration content, when the screen loads, '
-        'then the place name and transcript area are rendered', (tester) async {
-      final place = buildPlace(name: 'Kinkaku-ji');
+    testWidgets('given a story, when the screen loads, '
+        'then its title, the place and every sentence are shown', (
+      tester,
+    ) async {
       final content = buildNarrationContent();
 
-      await _givenNarrationScreen(tester, place: place, content: content);
+      await _givenNarrationScreen(
+        tester,
+        place: buildPlace(name: 'St Peters'),
+        content: content,
+        storyTitle: 'The Hundred-Year Gamble',
+      );
 
-      _thenPlaceNameIsVisible(place.name);
-      _thenTranscriptAreaIsVisible();
-      _thenControlPanelIsVisible();
+      expect(find.text('The Hundred-Year Gamble'), findsOneWidget);
+      expect(find.text('St Peters'), findsOneWidget);
+      expect(find.text(content.segments.first.text), findsOneWidget);
     });
 
-    testWidgets(
-      'given narration grounded on web sources, when the reader renders, '
-      'then the source footer closes the article instead of a floating button',
-      (tester) async {
-        await _givenNarrationScreen(
-          tester,
-          place: buildPlace(),
-          content: buildNarrationContent(
-            grounding: const GroundingInfo(
-              renderedContent: null,
-              webSearchQueries: ['kinkakuji history'],
-              sources: [
-                GroundingSource(uri: 'https://a.example', title: 'A'),
-                GroundingSource(uri: 'https://b.example', title: 'B'),
-              ],
-            ),
-          ),
-        );
-        await tester.scrollUntilVisible(
-          find.text('narration.grounding_footer'),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
+    testWidgets('given no story title, when the screen loads, '
+        'then the place name is the title and appears once', (tester) async {
+      await _givenNarrationScreen(
+        tester,
+        place: buildPlace(name: 'St Peters'),
+        content: buildNarrationContent(),
+      );
 
-        expect(find.text('narration.grounding_footer'), findsOneWidget);
-        expect(find.byIcon(Icons.info_outline), findsNothing);
-      },
-    );
+      expect(find.text('St Peters'), findsOneWidget);
+    });
+
+    testWidgets('given a story grounded on web sources, when the user taps the '
+        'sources, then they are listed', (tester) async {
+      await _givenNarrationScreen(
+        tester,
+        place: buildPlace(),
+        content: buildNarrationContent(
+          grounding: const GroundingInfo(
+            renderedContent: null,
+            webSearchQueries: ['kinkakuji history'],
+            sources: [
+              GroundingSource(uri: 'https://a.example', title: 'Source A'),
+              GroundingSource(uri: 'https://b.example', title: 'Source B'),
+            ],
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('narration.sources'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Source A'), findsOneWidget);
+      expect(find.text('Source B'), findsOneWidget);
+    });
+
+    testWidgets('given a story, when the user taps a sentence, '
+        'then it plays from there', (tester) async {
+      final tts = FakeTtsService();
+      final content = buildNarrationContent(text: 'One. Two. Three.');
+      await _givenNarrationScreen(
+        tester,
+        place: buildPlace(),
+        content: content,
+        tts: tts,
+      );
+      await _whenInitializationCompletes(tester);
+
+      final last = content.segments.last.text;
+      await tester.ensureVisible(find.text(last));
+      await tester.tap(find.text(last));
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(tts.speakCount, 1);
+      expect(tts.lastSpokenText, contains(last));
+    });
+
+    testWidgets('given a story, when the user taps the speed, '
+        'then it reads faster', (tester) async {
+      final tts = FakeTtsService();
+      await _givenNarrationScreen(
+        tester,
+        place: buildPlace(),
+        content: buildNarrationContent(),
+        tts: tts,
+      );
+      await _whenInitializationCompletes(tester);
+
+      await tester.tap(find.text('1.0×'));
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.text('1.25×'), findsOneWidget);
+    });
 
     testWidgets('given narration without grounding, when the reader renders, '
         'then no source footer is shown', (tester) async {
@@ -69,7 +114,7 @@ void main() {
         content: buildNarrationContent(),
       );
 
-      expect(find.text('narration.grounding_footer'), findsNothing);
+      expect(find.text('narration.sources'), findsNothing);
     });
 
     testWidgets(
@@ -92,23 +137,6 @@ void main() {
       },
     );
 
-    testWidgets('given the player loads, when rendered, '
-        'then the reading surface is warm paper, not night black', (
-      tester,
-    ) async {
-      await _givenNarrationScreen(
-        tester,
-        place: buildPlace(name: 'Kinkaku-ji'),
-        content: buildNarrationContent(),
-      );
-
-      final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-      // Without the theme extension the reader falls back to the canonical
-      // warm reading surface (paper), never the dark night chrome.
-      expect(scaffold.backgroundColor, equals(LorescapeTokens.fallback.readBg));
-      expect(scaffold.backgroundColor, isNot(LorescapeTokens.fallback.inkBg));
-    });
-
     testWidgets(
       'given autoPlay is false, when the screen finishes initialising, '
       'then the TTS fake is not asked to speak',
@@ -126,37 +154,6 @@ void main() {
         _thenTtsDidNotSpeak(tts);
       },
     );
-
-    testWidgets('given a story title, when the player loads, '
-        'then the hero shows the story title plus the place name overline', (
-      tester,
-    ) async {
-      await _givenNarrationScreen(
-        tester,
-        place: buildPlace(name: 'St Peters'),
-        content: buildNarrationContent(),
-        storyTitle: 'The Hundred-Year Gamble',
-      );
-
-      expect(find.byType(EditorialHeroBackground), findsOneWidget);
-      expect(find.text('The Hundred-Year Gamble'), findsOneWidget);
-      // Place name appears in the fixed top bar AND in the hero overline.
-      expect(find.text('St Peters'), findsNWidgets(2));
-    });
-
-    testWidgets('given no story title, when the player loads, '
-        'then the hero main title falls back to the place name', (
-      tester,
-    ) async {
-      await _givenNarrationScreen(
-        tester,
-        place: buildPlace(name: 'St Peters'),
-        content: buildNarrationContent(),
-      );
-
-      // Place name appears in the top bar AND as the hero main title.
-      expect(find.text('St Peters'), findsNWidgets(2));
-    });
   });
 }
 
@@ -189,18 +186,6 @@ Future<void> _whenInitializationCompletes(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 20));
   await tester.pump(const Duration(milliseconds: 20));
   await tester.pump(const Duration(milliseconds: 20));
-}
-
-void _thenPlaceNameIsVisible(String name) {
-  expect(find.text(name), findsAtLeastNWidgets(1));
-}
-
-void _thenTranscriptAreaIsVisible() {
-  expect(find.byType(NarrationTranscriptArea), findsOneWidget);
-}
-
-void _thenControlPanelIsVisible() {
-  expect(find.byType(NarrationControlPanel), findsOneWidget);
 }
 
 void _thenTtsReceivedSpeakCommand(FakeTtsService tts) {

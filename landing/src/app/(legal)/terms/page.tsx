@@ -15,25 +15,14 @@ export default function TermsPage() {
   return (
     <>
       <Navbar d={d} homeHref="/en" />
-      <main className="bg-paper pt-32 pb-24 px-6">
-        <article
-          className="
-            max-w-3xl mx-auto text-ink-2 leading-relaxed
-            [&_h2]:text-2xl [&_h2]:md:text-3xl [&_h2]:font-serif [&_h2]:font-bold [&_h2]:text-ink
-            [&_h2]:tracking-wide [&_h2]:mt-12 [&_h2]:mb-4
-            [&_p]:mb-4
-            [&_ul]:mb-4 [&_ul]:space-y-2
-            [&_ul>li]:list-disc [&_ul>li]:ml-6
-            [&_strong]:text-ink [&_strong]:font-semibold
-            [&_a]:text-clay [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-clay-deep
-          "
-        >
-          <header className="mb-10">
-            <h1 className="text-4xl md:text-5xl font-serif font-bold tracking-wide text-ink mb-3">
+      <main>
+        <article className="legal">
+          <header>
+            <h1>
               Terms of Use
             </h1>
-            <p className="text-sm uppercase tracking-widest text-ink-3">
-              Effective Date: 2026-07-03
+            <p>
+              Effective Date: 2026-12-31
             </p>
           </header>
 
@@ -50,11 +39,11 @@ export default function TermsPage() {
 
           <h2>2. The Service</h2>
           <p>
-            Lorescape is an AI-powered audio tour guide that generates
-            historical and cultural narration based on your location. Content
-            is produced in real time using third-party AI services (e.g.,
-            Google Gemini) and may include text, audio, and imagery related to
-            nearby points of interest.
+            Lorescape is a travel journal for recording places, photos and
+            notes. It can also generate historical and cultural narration about
+            places near you. That narration is produced using third-party AI
+            services (e.g., Google Gemini) and may include text, audio, and
+            imagery related to points of interest.
           </p>
 
           <h2>3. Eligibility</h2>
@@ -165,10 +154,11 @@ export default function TermsPage() {
               specific narration output remains subject to these Terms.
             </li>
             <li>
-              <strong>Your Content</strong>: You retain ownership of any
-              content you submit (e.g., feedback). By submitting it, you
-              grant us a non-exclusive, worldwide, royalty-free license to
-              use it to operate and improve the Service.
+              <strong>Your Content</strong>: You own the photos, notes and
+              other records you create. You allow us to store, copy and
+              process them only as needed to provide the Service to you, such
+              as backing them up and showing them on your devices. If you send
+              us feedback, we may use it to improve the Service.
             </li>
           </ul>
 
@@ -212,8 +202,9 @@ export default function TermsPage() {
             We may suspend or terminate your access to the Service at any
             time, with or without notice, for any reason, including violation
             of these Terms. You may stop using the Service at any time and
-            delete your account via <strong>[Settings]</strong> &gt;{" "}
-            <strong>[Delete Account]</strong> in the App.
+            delete your account via <strong>Me</strong> &gt;{" "}
+            <strong>Account &amp; backup</strong> &gt;{" "}
+            <strong>Delete account</strong> in the App.
           </p>
 
           <h2>14. Changes to These Terms</h2>
