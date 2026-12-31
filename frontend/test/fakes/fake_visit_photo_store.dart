@@ -11,6 +11,9 @@ class FakeVisitPhotoStore implements VisitPhotoStore {
 
   final Set<String> ids;
 
+  /// 壓縮時會拋錯的照片。
+  final Set<String> broken = {};
+
   /// 照片 id 對應的檔案；沒設定的都沒有檔案可顯示。
   final Map<String, File> files = {};
 
@@ -26,8 +29,10 @@ class FakeVisitPhotoStore implements VisitPhotoStore {
       ids.contains(photoId) ? files[photoId] ?? File('/fake/$photoId') : null;
 
   @override
-  Future<Uint8List?> compressed(String photoId) async =>
-      ids.contains(photoId) ? Uint8List.fromList([1]) : null;
+  Future<Uint8List?> compressed(String photoId) async {
+    if (broken.contains(photoId)) throw StateError('broken photo');
+    return ids.contains(photoId) ? Uint8List.fromList([1]) : null;
+  }
 
   @override
   Future<void> delete(String photoId) async => ids.remove(photoId);
@@ -40,11 +45,15 @@ class FakeVisitPhotoRemote implements VisitPhotoRemote {
   final Set<String> paths = {};
   Object? uploadError;
 
+  /// 每次上傳成功後呼叫。
+  void Function()? onUpload;
+
   @override
   Future<String> upload(String photoId, Uint8List jpeg) async {
     if (uploadError case final error?) throw error;
     final path = 'user/$photoId.jpg';
     paths.add(path);
+    onUpload?.call();
     return path;
   }
 

@@ -10,7 +10,7 @@ import 'package:context_app/features/narration/domain/models/narration_content.d
 import 'package:context_app/features/narration/domain/models/story_hook.dart';
 import 'package:context_app/features/narration/providers.dart';
 import 'package:context_app/features/settings/domain/models/language.dart';
-import 'package:context_app/features/trip/providers.dart';
+import 'package:context_app/features/visit/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -177,17 +177,28 @@ class NarrationGenerationController
     Language language,
   ) async {
     try {
+      final repository = ref.read(journeyRepositoryProvider);
+      final tripId = await _activeTripId();
       final entry = JourneyEntry.create(
         id: const Uuid().v4(),
         place: place,
         content: content,
         language: language,
         hook: hook,
-        tripId: ref.read(currentTripIdProvider),
+        tripId: tripId,
       );
-      await ref.read(journeyRepositoryProvider).save(entry);
+      await repository.save(entry);
     } catch (_) {
       // Fail silently - don't affect the generation flow.
+    }
+  }
+
+  /// 查不出旅程時故事照樣要存，只是不屬於任何旅程。
+  Future<String?> _activeTripId() async {
+    try {
+      return await ref.read(visitRecorderProvider).activeTripId();
+    } catch (_) {
+      return null;
     }
   }
 

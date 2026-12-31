@@ -1,10 +1,14 @@
-import 'package:context_app/features/visit/domain/models/visit_photo.dart';
+import 'dart:typed_data';
+
 import 'package:context_app/features/visit/domain/repositories/visit_repository.dart';
 import 'package:context_app/features/visit/domain/services/visit_photo_store.dart';
 import 'package:context_app/features/visit/domain/use_cases/visit_recorder.dart';
 import 'package:logging/logging.dart';
 
-/// 把留下的照片壓縮後備份，並把後來拿掉的從雲端移除。
+/// 把留下的照片壓縮後備份。
+///
+/// 備份過的照片後來被拿掉時，雲端那份留著，刪除整筆紀錄時才一起刪：使用者
+/// 可能又把它點回來，而另一台手機上也許只剩雲端這份。
 ///
 /// 失敗就停在那一張，下次有動作或重開 App 時再接著做——該備份哪些完全由紀
 /// 錄推得出來，不必另外記進度。
@@ -46,7 +50,13 @@ class BackUpPhotosUseCase {
       try {
         for (final visit in await visits.getAll()) {
           for (final photo in visit.photos) {
-            await _sync(remote, visit.id, photo);
+            // 換了帳號就停；新帳號同步完會再叫一次。
+            if (!identical(this.remote(), remote)) return;
+            if (!photo.kept || photo.remotePath != null) continue;
+            final jpeg = await _compress(photo.id);
+            if (jpeg == null) continue;
+            final path = await remote.upload(photo.id, jpeg);
+            await _setRemotePath(visit.id, photo.id, path);
           }
         }
       } catch (e, stack) {
@@ -56,36 +66,16 @@ class BackUpPhotosUseCase {
     } while (_again);
   }
 
-  Future<void> _sync(
-    VisitPhotoRemote remote,
-    String visitId,
-    VisitPhoto photo,
-  ) async {
-    final remotePath = photo.remotePath;
-    if (photo.kept && remotePath == null) {
-      final jpeg = await store.compressed(photo.id);
-      if (jpeg == null) return;
-      final uploaded = await remote.upload(photo.id, jpeg);
-      await _setRemotePath(visitId, photo.id, uploaded);
-    } else if (!photo.kept && remotePath != null) {
-      // 這台手機沒有檔案的話，雲端那份就是唯一的一份，不能刪。
-      if (await store.localFile(photo.id) == null) return;
-      await remote.delete([remotePath]);
-      await _setRemotePath(visitId, photo.id, null);
+  /// 壓不了的照片（檔案壞掉）跳過，不能讓它擋住後面所有的照片。
+  Future<Uint8List?> _compress(String photoId) async {
+    try {
+      return await store.compressed(photoId);
+    } catch (e, stack) {
+      _log.warning('Could not compress photo $photoId', e, stack);
+      return null;
     }
   }
 
-  Future<void> _setRemotePath(
-    String visitId,
-    String photoId,
-    String? remotePath,
-  ) => recorder.edit(
-    visitId,
-    (visit) => visit.copyWith(
-      photos: [
-        for (final photo in visit.photos)
-          photo.id == photoId ? photo.withRemotePath(remotePath) : photo,
-      ],
-    ),
-  );
+  Future<void> _setRemotePath(String visitId, String photoId, String path) =>
+      recorder.edit(visitId, (visit) => visit.withRemotePath(photoId, path));
 }

@@ -436,6 +436,7 @@
     "save_failed": "沒有存成功，再試一次",
     "here": "就是這裡",
     "own_name": "都不是？自己取一個名字",
+    "nearby_error": "找不到附近的景點，可以自己取名，或再試一次",
     "nearby_empty": "附近沒有找到景點，自己取一個名字吧",
     "meters": "{} 公尺",
     "kilometers": "{} 公里",

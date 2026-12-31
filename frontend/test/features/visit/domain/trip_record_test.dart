@@ -96,4 +96,18 @@ void main() {
       'old',
     ]);
   });
+
+  test('given a story came back from the cloud with its local time marked as '
+      'UTC, when building, then it keeps the hour it was heard at', () {
+    final records = buildTripRecords(
+      trips: [buildTrip(id: 't', createdAt: DateTime(2024, 5, 1))],
+      visits: const [],
+      stories: [
+        buildJourneyEntry(tripId: 't', createdAt: DateTime.utc(2024, 5, 1, 23)),
+      ],
+      currentTripId: null,
+      now: now,
+    );
+    expect(records.single.stops.single.time, DateTime(2024, 5, 1, 23));
+  });
 }

@@ -62,8 +62,11 @@ class TripEmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             AdaptiveButton(
-              // go 而非 push：使用者按下引導後不該還能退回這本空旅程。
-              onPressed: () => context.go('/'),
+              // 先回首頁再開探索頁：退回來時是首頁，不是這本空旅程。
+              onPressed: () {
+                context.go('/');
+                context.push('/explore');
+              },
               child: Text('trip.empty_cta'.tr()),
             ),
           ],

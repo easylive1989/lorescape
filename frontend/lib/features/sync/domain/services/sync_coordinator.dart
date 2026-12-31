@@ -22,6 +22,7 @@ class SyncCoordinator {
   final SyncEngine<Visit> visit;
 
   bool _running = false;
+  bool _again = false;
 
   /// Runs full sync for all entity types in parallel.
   ///
@@ -30,10 +31,25 @@ class SyncCoordinator {
   /// SyncStatus，失敗才有痕跡可看。已在進行中時回 null。
   Future<SyncStatus?> runFullSync() async {
     if (_running) {
-      _log.info('Full sync already in progress, skipping');
+      // 進行中的那次可能是上一個帳號的，結束後要再跑一次。
+      _log.info('Full sync already in progress, will run again after it');
+      _again = true;
       return null;
     }
     _running = true;
+    try {
+      SyncStatus status;
+      do {
+        _again = false;
+        status = await _run();
+      } while (_again);
+      return status;
+    } finally {
+      _running = false;
+    }
+  }
+
+  Future<SyncStatus> _run() async {
     try {
       final results = await Future.wait([
         journey.fullSync(),
@@ -54,8 +70,6 @@ class SyncCoordinator {
         pulled: 0,
         errors: ['$e'],
       );
-    } finally {
-      _running = false;
     }
   }
 }

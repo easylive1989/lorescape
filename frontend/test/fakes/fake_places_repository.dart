@@ -37,7 +37,11 @@ class FakePlacesRepository implements PlacesRepository {
   FakePlacesRepository({
     this.nearbyPlaces = const [],
     this.searchResults = const [],
+    this.nearbyError,
   });
+
+  /// 設了之後 [getNearbyPlaces] 會拋出它。
+  final Object? nearbyError;
 
   @override
   Future<List<Place>> getNearbyPlaces(
@@ -46,6 +50,7 @@ class FakePlacesRepository implements PlacesRepository {
     required double radius,
   }) async {
     nearbyCallCount += 1;
+    if (nearbyError case final error?) throw error;
     lastNearbyCenter = location;
     lastNearbyRadius = radius;
     if (delay != Duration.zero) await Future<void>.delayed(delay);

@@ -41,7 +41,7 @@ class _App {
   FakePhotoAnalyzer analyzer = FakePhotoAnalyzer();
   FakeCameraSession camera = FakeCameraSession();
   FakeLocationService location = FakeLocationService();
-  final places = FakePlacesRepository(
+  FakePlacesRepository places = FakePlacesRepository(
     nearbyPlaces: [
       buildPlace(id: 'wiki:far', name: 'Lookout', latitude: 25.005),
       buildPlace(id: 'wiki:near', name: 'Temple', latitude: 25.0005),
@@ -51,11 +51,12 @@ class _App {
   Future<void> pump(
     WidgetTester tester, {
     String at = '/',
+    Size size = const Size(390, 844),
     List<Trip> trips = const [],
     List<Visit> visits = const [],
     List<JourneyEntry> stories = const [],
   }) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     for (final trip in trips) {
@@ -202,6 +203,140 @@ void main() {
 
     expect(find.text('visit.unnamed_place'), findsOneWidget);
     expect((await app.visits.getAll()).single.location, isNull);
+  });
+
+  testWidgets('given nearby sights cannot be looked up, when a photo is taken, '
+      'then the record still has its position', (tester) async {
+    final app = _App()
+      ..places = FakePlacesRepository(nearbyError: StateError('off'));
+    await app.pump(tester);
+    await _tap(tester, find.text('visit.record_here'));
+    await _tap(tester, _shutter());
+    await _tap(tester, find.text('visit.done'));
+
+    expect((await app.visits.getAll()).single.location, isNotNull);
+  });
+
+  testWidgets('given a record was made from the camera, when the user deletes '
+      'it from the photo page, then the camera closes too', (tester) async {
+    final app = _App();
+    await app.pump(tester);
+    await _tap(tester, find.text('visit.record_here'));
+    await _tap(tester, _shutter());
+    await _tap(tester, find.bySemanticsLabel('visit.last_photo'));
+    await _tap(tester, find.text('visit.delete'));
+    await _tap(tester, find.text('visit.delete').last);
+
+    expect(find.byType(RecordScreen), findsNothing);
+    expect(await app.visits.getAll(), isEmpty);
+  });
+
+  testWidgets('given home is open, when the record button is tapped twice '
+      'quickly, then only one camera opens', (tester) async {
+    final app = _App();
+    await app.pump(tester);
+    await tester.tap(find.text('visit.record_here'));
+    await tester.tap(find.text('visit.record_here'));
+    await tester.pumpAndSettle();
+
+    expect(app.camera.openCount, 1);
+  });
+
+  testWidgets('given the camera is open, when the app goes to the background '
+      'and comes back, then the camera is released and opened again', (
+    tester,
+  ) async {
+    final app = _App();
+    await app.pump(tester, at: '/record');
+    void go(List<AppLifecycleState> states) =>
+        states.forEach(tester.binding.handleAppLifecycleStateChanged);
+
+    go(const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]);
+    await tester.pump();
+    expect(app.camera.isOpen, isFalse);
+
+    go(const [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]);
+    await tester.pumpAndSettle();
+    expect(app.camera.isOpen, isTrue);
+  });
+
+  testWidgets('given camera permission was refused, when only the dialog '
+      'closes, then it is not asked again until the user returns from '
+      'settings', (tester) async {
+    final app = _App()
+      ..camera = FakeCameraSession(problem: CameraProblem.permissionDenied);
+    await app.pump(tester, at: '/record');
+    void go(List<AppLifecycleState> states) =>
+        states.forEach(tester.binding.handleAppLifecycleStateChanged);
+
+    go(const [AppLifecycleState.inactive, AppLifecycleState.resumed]);
+    await tester.pumpAndSettle();
+    expect(app.camera.openCount, 1);
+
+    go(const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]);
+    app.camera.problem = null;
+    go(const [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]);
+    await tester.pumpAndSettle();
+    expect(app.camera.isOpen, isTrue);
+  });
+
+  testWidgets('given nearby sights cannot be looked up, when the picker opens, '
+      'then the user can retry', (tester) async {
+    final app = _App()
+      ..places = FakePlacesRepository(nearbyError: StateError('off'));
+    await app.pump(tester);
+    await _tap(tester, find.text('visit.record_here'));
+    await _tap(tester, find.text('visit.set_place'));
+    await settleMapTimers(tester);
+
+    expect(find.text('visit.nearby_error'), findsOneWidget);
+    expect(find.text('visit.retry'), findsOneWidget);
+  });
+
+  testWidgets('given a small phone with the largest text, when walking '
+      'through the main pages, then nothing overflows', (tester) async {
+    final app = _App();
+    tester.platformDispatcher.textScaleFactorTestValue = 3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await app.pump(
+      tester,
+      size: const Size(320, 568),
+      trips: [buildTrip()],
+      visits: [
+        buildVisit(photos: [buildPhoto('a')], placeId: 'wiki:1'),
+      ],
+    );
+    await _tap(tester, find.text('visit.record_here'));
+    await _tap(tester, find.text('visit.change_place'));
+    await settleMapTimers(tester);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 253);
+    await tester.pumpAndSettle();
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('visit.here'));
+    await _tap(tester, find.text('visit.done'));
+    for (final path in ['/visit/visit-1', '/trip/trip-1']) {
+      GoRouter.of(tester.element(find.byType(Scaffold).last)).go(path);
+      await tester.pumpAndSettle();
+      await settleMapTimers(tester);
+    }
+    // 溢出會由測試框架直接回報成失敗，並指出是哪個元件。
   });
 
   testWidgets('given the wrong place was found, when the user picks their own '
@@ -366,6 +501,11 @@ void main() {
       await openTrip(tester);
 
       expect(find.text('2024/1/2 – 1/3'), findsOneWidget);
+      await tester.drag(
+        find.byType(CustomScrollView).last,
+        const Offset(0, -600),
+      );
+      await tester.pumpAndSettle();
       expect(find.text('Day one'), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('Old Street').last).dy,

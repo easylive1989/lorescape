@@ -27,8 +27,12 @@ final visitRepositoryProvider = Provider<VisitRepository>(
 /// 照片備份的遠端。沒登入正式帳號時為 null：照片只留在手機上，跟紀錄本身
 /// 的同步規則一致（見 `syncSessionProvider`）。
 final visitPhotoRemoteProvider = Provider<VisitPhotoRemote?>((ref) {
-  if (!ref.watch(syncSessionProvider).isActive) return null;
-  return SupabaseVisitPhotoRemote(ref.watch(supabaseClientProvider));
+  final session = ref.watch(syncSessionProvider);
+  if (!session.isActive) return null;
+  return SupabaseVisitPhotoRemote(
+    ref.watch(supabaseClientProvider),
+    userId: session.userId!,
+  );
 });
 
 final visitPhotoStoreProvider = Provider<VisitPhotoStore>(
@@ -55,6 +59,11 @@ final visitRecorderProvider = Provider<VisitRecorder>(
     visits: ref.watch(visitRepositoryProvider),
     trips: ref.watch(tripRepositoryProvider),
     photos: ref.watch(visitPhotoStoreProvider),
+    queue: ref.watch(visitWriteQueueProvider),
+    storyTimes: (tripId) async => [
+      for (final entry in await ref.read(journeyRepositoryProvider).getAll())
+        if (entry.tripId == tripId) entry.createdAt,
+    ],
     photoRemote: () => ref.read(visitPhotoRemoteProvider),
     currentTrip: () async {
       final current = ref.read(currentTripIdProvider.notifier);
@@ -144,7 +153,7 @@ final tripRecordsProvider = FutureProvider.autoDispose<List<TripRecord>>((
   );
 });
 
-/// 照片檔案；以 id 為準，留不留、有沒有備份的變動不會重新載入。
+/// 照片檔案。留不留的變動不會重新載入；有了備份路徑才會再找一次。
 final visitPhotoFileProvider = FutureProvider.autoDispose
     .family<File?, ({String id, String? remotePath})>(
       (ref, key) => ref

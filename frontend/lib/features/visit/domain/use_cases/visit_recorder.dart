@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:context_app/core/utils/serial_queue.dart';
 import 'package:context_app/features/trip/domain/models/trip.dart';
 import 'package:context_app/features/trip/domain/repositories/trip_repository.dart';
 import 'package:context_app/features/visit/domain/models/place_choice.dart';
@@ -20,10 +21,12 @@ class VisitRecorder {
     required this.currentTrip,
     required this.setCurrentTripId,
     required this.newId,
+    SerialQueue? queue,
+    this.storyTimes,
     this.photoRemote,
     this.onChanged,
     this.now = DateTime.now,
-  });
+  }) : _queue = queue ?? SerialQueue();
 
   final VisitRepository visits;
   final TripRepository trips;
@@ -36,13 +39,16 @@ class VisitRecorder {
   final Future<({String id, DateTime? since})?> Function() currentTrip;
   final Future<void> Function(String? tripId) setCurrentTripId;
   final String Function() newId;
+
+  /// 在某趟旅程裡聽故事的時間；聽故事也算還在旅途中。
+  final Future<Iterable<DateTime>> Function(String tripId)? storyTimes;
   final void Function()? onChanged;
   final DateTime Function() now;
 
   /// 這段時間內又回到同一個景點，算同一次到訪。
   static const Duration _sameVisitWindow = Duration(hours: 3);
 
-  Future<void> _tail = Future.value();
+  final SerialQueue _queue;
 
   /// 記下一個地點，並自動歸到目前的旅程；沒有進行中的旅程就開一趟新的。
   Future<Visit> record(PlaceChoice place) => _enqueue(() async {
@@ -51,15 +57,8 @@ class VisitRecorder {
     final tripId = await _activeTripId(all, time);
 
     final placeId = place.placeId;
-    if (tripId != null && placeId != null) {
-      for (final visit in all) {
-        if (visit.tripId == tripId &&
-            visit.placeId == placeId &&
-            time.difference(visit.visitedAt) < _sameVisitWindow) {
-          return visit;
-        }
-      }
-    }
+    final existing = _sameVisit(all, tripId, placeId, time);
+    if (existing != null) return existing;
 
     final draft = Visit(id: newId(), name: '', visitedAt: time, updatedAt: time)
         .withPlace(
@@ -73,6 +72,55 @@ class VisitRecorder {
     return visit;
   });
 
+  Visit? _sameVisit(
+    List<Visit> all,
+    String? tripId,
+    String? placeId,
+    DateTime time,
+  ) {
+    if (tripId == null || placeId == null) return null;
+    for (final visit in all) {
+      if (visit.tripId == tripId &&
+          visit.placeId == placeId &&
+          time.difference(visit.visitedAt).abs() < _sameVisitWindow) {
+        return visit;
+      }
+    }
+    return null;
+  }
+
+  Future<Visit?> _mergeInto(Visit visit, PlaceChoice place) async {
+    final others = [
+      for (final other in await visits.getAll())
+        if (other.id != visit.id) other,
+    ];
+    final target = _sameVisit(
+      others,
+      visit.tripId,
+      place.placeId,
+      visit.visitedAt,
+    );
+    if (target == null) return null;
+    final merged = target.copyWith(
+      photos: [...target.photos, ...visit.photos],
+      note: [
+        target.note,
+        visit.note,
+      ].where((note) => note.isNotEmpty).join('\n'),
+    );
+    await visits.save(merged);
+    await visits.delete(visit.id);
+    return merged;
+  }
+
+  /// 現在還在進行的旅程；沒有時為 null。
+  Future<String?> activeTripId() =>
+      _queue.run(() async => _activeTripId(await visits.getAll(), now()));
+
+  /// 紀錄還在不在；排在前面還沒做完的刪除會先算進去。
+  Future<bool> exists(String id) =>
+      _queue.run(() async => await visits.getById(id) != null);
+
   /// 修改一筆紀錄。紀錄已經不在時回 null。
   Future<Visit?> edit(String id, Visit Function(Visit visit) change) =>
       _enqueue(() async {
@@ -84,21 +132,32 @@ class VisitRecorder {
         return changed;
       });
 
-  Future<Visit?> changePlace(String id, PlaceChoice place) =>
-      _enqueue(() async {
-        final visit = await visits.getById(id);
-        if (visit == null) return null;
-        final changed = visit.withPlace(
-          name: place.name,
-          placeId: place.placeId,
-          address: place.address,
-          // 自己取名時沒有新座標，留著原本定位到的那個。
-          location: place.location ?? visit.location,
-        );
-        await visits.save(changed);
-        await _followTripName(visit, changed);
-        return changed;
-      });
+  /// 換地點。回傳換好的紀錄；紀錄已經不在時回 null。
+  ///
+  /// [mergeSameVisit]：剛拍照時地點還沒找到，先記了一筆沒名字的；找到後發現
+  /// 就是剛才記過的那個地點，就把照片併過去，回傳原本那一筆。
+  Future<Visit?> changePlace(
+    String id,
+    PlaceChoice place, {
+    bool mergeSameVisit = false,
+  }) => _enqueue(() async {
+    final visit = await visits.getById(id);
+    if (visit == null) return null;
+    if (mergeSameVisit) {
+      final merged = await _mergeInto(visit, place);
+      if (merged != null) return merged;
+    }
+    final changed = visit.withPlace(
+      name: place.name,
+      placeId: place.placeId,
+      address: place.address,
+      // 自己取名時沒有新座標，留著原本定位到的那個。
+      location: place.location ?? visit.location,
+    );
+    await visits.save(changed);
+    await _followTripName(visit, changed);
+    return changed;
+  });
 
   Future<void> delete(String id) => _enqueue(() async {
     final visit = await visits.getById(id);
@@ -126,7 +185,17 @@ class VisitRecorder {
     final current = await currentTrip();
     if (current == null) return null;
     final trip = await trips.getById(current.id);
-    return trip != null && isTripActive(trip, all, time, since: current.since)
+    return trip != null &&
+            isTripActive(
+              trip,
+              [
+                for (final visit in all)
+                  if (visit.tripId == trip.id) visit.visitedAt,
+                ...?await storyTimes?.call(trip.id),
+              ],
+              time,
+              since: current.since,
+            )
         ? trip.id
         : null;
   }
@@ -159,12 +228,9 @@ class VisitRecorder {
     return visit.name.isEmpty ? date : '$date ${visit.name}';
   }
 
-  Future<T> _enqueue<T>(Future<T> Function() action) {
-    final result = _tail.then((_) => action());
-    _tail = result.then((_) {}, onError: (_) {});
-    return result.then((value) {
-      onChanged?.call();
-      return value;
-    });
+  Future<T> _enqueue<T>(Future<T> Function() action) async {
+    final value = await _queue.run(action);
+    onChanged?.call();
+    return value;
   }
 }

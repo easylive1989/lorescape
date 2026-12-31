@@ -84,6 +84,10 @@ class TimelineStop extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   time,
+                  // 欄寬是固定的。
+                  textScaler: MediaQuery.textScalerOf(
+                    context,
+                  ).clamp(maxScaleFactor: 1.2),
                   textAlign: TextAlign.right,
                   maxLines: 1,
                   softWrap: false,

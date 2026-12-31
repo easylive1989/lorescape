@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:context_app/shared/widgets/adaptive/adaptive_widgets.dart';
+import 'package:context_app/features/visit/providers.dart';
 
 /// 書架頁：上半地球儀釘選中旅程的停點，下半是木板書架與立著的書背。
 ///
@@ -273,6 +274,12 @@ class _CurrentTripBanner extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final currentTripId = ref.watch(currentTripIdProvider);
     if (currentTripId == null) return const SizedBox.shrink();
+    // 放著太久沒動的旅程已經算結束，首頁也不會再顯示成旅行中。
+    final records = ref.watch(tripRecordsProvider).valueOrNull ?? const [];
+    final isActive = records.any(
+      (record) => record.trip?.id == currentTripId && record.isActive,
+    );
+    if (!isActive) return const SizedBox.shrink();
 
     final tripAsync = ref.watch(tripByIdProvider(currentTripId));
     return tripAsync.maybeWhen(

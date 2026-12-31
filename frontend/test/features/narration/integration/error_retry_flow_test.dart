@@ -18,6 +18,7 @@ import 'package:context_app/features/narration/domain/services/narration_service
 import 'package:context_app/features/narration/providers.dart';
 import 'package:context_app/features/settings/domain/models/language.dart';
 import 'package:context_app/features/trip/providers.dart';
+import 'package:context_app/features/visit/providers.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +26,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../fakes/in_memory_journey_repository.dart';
 import '../../../fakes/in_memory_trip_repository.dart';
+import '../../../fakes/in_memory_visit_repository.dart';
 import '../../../fakes/recording_analytics_service.dart';
 
 const _place = Place(
@@ -163,6 +165,7 @@ ProviderContainer _buildContainer({
         journey ?? InMemoryJourneyRepository(),
       ),
       tripRepositoryProvider.overrideWithValue(InMemoryTripRepository()),
+      visitRepositoryProvider.overrideWithValue(InMemoryVisitRepository()),
       analyticsEmitterProvider.overrideWithValue(
         AnalyticsEmitter(
           consentEnabled: () async => true,

@@ -12,6 +12,7 @@ import 'package:context_app/features/trip/domain/models/trip.dart';
 import 'package:context_app/features/trip/presentation/controllers/current_trip_notifier.dart';
 import 'package:context_app/features/trip/providers.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:context_app/features/visit/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +20,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../fakes/in_memory_journey_repository.dart';
 import '../../../../fakes/in_memory_trip_repository.dart';
+import '../../../../fakes/in_memory_visit_repository.dart';
 import '../../../../helpers/pump_app.dart';
 import '../../../../helpers/test_data.dart';
 
@@ -330,11 +332,28 @@ void main() {
     ) async {
       await _givenJourneyScreen(
         tester,
-        seededTrips: [buildTrip(id: 't1', name: '京都')],
+        seededTrips: [
+          buildTrip(id: 't1', name: '京都', createdAt: DateTime.now()),
+        ],
         currentTripIdInitial: 't1',
       );
+      await tester.pump(const Duration(milliseconds: 20));
 
       expect(find.text('trip.current_badge'), findsOneWidget);
+    });
+
+    testWidgets('given the current trip has been idle for days, when the '
+        'shelf loads, then no trip is shown as in progress', (tester) async {
+      await _givenJourneyScreen(
+        tester,
+        seededTrips: [
+          buildTrip(id: 't1', name: '京都', createdAt: DateTime(2024)),
+        ],
+        currentTripIdInitial: 't1',
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+
+      expect(find.text('trip.current_badge'), findsNothing);
     });
 
     testWidgets('given the journey screen, when the header is laid out, '
@@ -513,6 +532,7 @@ Future<List<Override>> _buildJourneyOverrides({
   return [
     journeyRepositoryProvider.overrideWithValue(journeyRepo),
     tripRepositoryProvider.overrideWithValue(tripRepo),
+    visitRepositoryProvider.overrideWithValue(InMemoryVisitRepository()),
     // 書架頁一進來就會觸發舊記錄的座標回填；不換掉 resolver 的話 widget test
     // 會真的去打 Wikidata。
     placeCoordsResolverProvider.overrideWithValue(const _OfflineResolver()),

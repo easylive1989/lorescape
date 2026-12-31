@@ -69,52 +69,47 @@ class _TripRecordView extends StatelessWidget {
       child: Scaffold(
         body: Stack(
           children: [
-            SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  PhotoHero(
+            CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: PhotoHero(
                     record: record,
                     height: _heroHeight,
                     child: _HeroText(record: record),
                   ),
-                  Transform.translate(
-                    offset: const Offset(0, -HeroSheet.overlap),
-                    child: HeroSheet(
-                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (hasRoute) ...[
-                            _RouteMap(record: record),
-                            const SizedBox(height: 30),
-                          ],
-                          if (days.isEmpty)
-                            Text(
-                              'visit.trip_empty'.tr(),
-                              style: Theme.of(context).textTheme.bodyMedium,
-                            ),
-                          for (final (index, day) in days.indexed) ...[
-                            if (index > 0) const SizedBox(height: 34),
-                            TimelineDayHeader(
-                              label: 'visit.day_number'.tr(
-                                args: ['${record.dayNumber(day.date)}'],
-                              ),
-                              date: day.date,
-                            ),
-                            for (final (index, stop) in day.stops.indexed)
-                              _TripStop(
-                                key: ValueKey(stop.id),
-                                stop: stop,
-                                isLastOfDay: index == day.stops.length - 1,
-                              ),
-                          ],
-                        ],
-                      ),
-                    ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+                  sliver: SliverList.list(
+                    children: [
+                      if (hasRoute) ...[
+                        _RouteMap(record: record),
+                        const SizedBox(height: 30),
+                      ],
+                      if (days.isEmpty)
+                        Text(
+                          'visit.trip_empty'.tr(),
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      for (final (index, day) in days.indexed) ...[
+                        if (index > 0) const SizedBox(height: 34),
+                        TimelineDayHeader(
+                          label: 'visit.day_number'.tr(
+                            args: ['${record.dayNumber(day.date)}'],
+                          ),
+                          date: day.date,
+                        ),
+                        for (final (index, stop) in day.stops.indexed)
+                          _TripStop(
+                            key: ValueKey(stop.id),
+                            stop: stop,
+                            isLastOfDay: index == day.stops.length - 1,
+                          ),
+                      ],
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
             Positioned(
               top: 0,
@@ -138,8 +133,10 @@ class _TripRecordView extends StatelessWidget {
                           child: _ShareButton(record: record),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      _MoreButton(record: record),
+                      if (record.trip != null || record.stories.isNotEmpty) ...[
+                        const SizedBox(width: 10),
+                        _MoreButton(record: record),
+                      ],
                     ],
                   ),
                 ),

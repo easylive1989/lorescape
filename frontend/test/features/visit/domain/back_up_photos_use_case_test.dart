@@ -57,22 +57,62 @@ void main() {
   });
 
   test('given a backed-up photo was dropped later, when backing up, '
-      'then its backup is removed unless it is the only copy', () async {
-    store.ids.add('here');
-    remote.paths.addAll(['here.jpg', 'elsewhere.jpg']);
+      'then its backup stays in case it is wanted again', () async {
+    remote.paths.add('a.jpg');
     await visits.save(
       buildVisit(
         id: 'v',
-        photos: [
-          buildPhoto('here', kept: false, remotePath: 'here.jpg'),
-          buildPhoto('elsewhere', kept: false, remotePath: 'elsewhere.jpg'),
-        ],
+        photos: [buildPhoto('a', kept: false, remotePath: 'a.jpg')],
       ),
     );
 
     await backUp();
 
-    expect(remote.paths, {'elsewhere.jpg'});
+    expect(remote.paths, {'a.jpg'});
+  });
+
+  test('given one photo file is broken, when backing up, '
+      'then the others are still uploaded', () async {
+    store.ids.addAll(['broken', 'fine']);
+    store.broken.add('broken');
+    await visits.save(
+      buildVisit(id: 'v', photos: [buildPhoto('broken'), buildPhoto('fine')]),
+    );
+
+    await backUp();
+
+    expect(remote.paths, {'user/fine.jpg'});
+  });
+
+  test('given the account changes during a backup, when the next photo is up, '
+      'then it is not uploaded with the old account', () async {
+    store.ids.addAll(['a', 'b']);
+    await visits.save(
+      buildVisit(id: 'v', photos: [buildPhoto('a'), buildPhoto('b')]),
+    );
+    final next = FakeVisitPhotoRemote();
+    remote.onUpload = () => connected = next;
+
+    await backUp();
+
+    expect(remote.paths, {'user/a.jpg'});
+    expect(next.paths, isEmpty);
+  });
+
+  test('given a photo is backed up, when its path is recorded, '
+      'then a note edited later on another phone still wins', () async {
+    store.ids.add('a');
+    final before = buildVisit(id: 'v', photos: [buildPhoto('a')]);
+    await visits.save(before);
+
+    await backUp();
+
+    final after = (await visits.getById('v'))!;
+    expect(after.updatedAt.isAfter(before.updatedAt), isTrue);
+    expect(
+      after.updatedAt.difference(before.updatedAt),
+      lessThan(const Duration(seconds: 1)),
+    );
   });
 
   test('given an upload fails, when backing up again later, '

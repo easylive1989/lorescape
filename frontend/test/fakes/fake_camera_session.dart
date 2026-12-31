@@ -4,12 +4,14 @@ import 'package:flutter/widgets.dart';
 class FakeCameraSession implements CameraSession {
   FakeCameraSession({this.problem});
 
-  final CameraProblem? problem;
+  CameraProblem? problem;
   int shots = 0;
+  int openCount = 0;
   bool isOpen = false;
 
   @override
   Future<void> open() async {
+    openCount++;
     if (problem case final problem?) throw CameraProblemException(problem);
     isOpen = true;
   }

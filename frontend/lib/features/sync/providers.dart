@@ -1,3 +1,4 @@
+import 'package:context_app/core/utils/serial_queue.dart';
 import 'package:context_app/features/auth/providers.dart';
 import 'package:context_app/features/journey/domain/models/journey_entry.dart';
 import 'package:context_app/features/journey/domain/repositories/journey_repository.dart';
@@ -180,6 +181,7 @@ final journeySyncEngineProvider = Provider<SyncEngine<JourneyEntry>>((ref) {
     remote: ref.watch(journeyRemoteDataSourceProvider),
     loadLocal: local.getAll,
     saveLocal: local.save,
+    accountId: () => ref.read(syncSessionProvider).userId,
   );
 });
 
@@ -194,8 +196,12 @@ final tripSyncEngineProvider = Provider<SyncEngine<Trip>>((ref) {
     remote: ref.watch(tripRemoteDataSourceProvider),
     loadLocal: local.getAll,
     saveLocal: local.save,
+    accountId: () => ref.read(syncSessionProvider).userId,
   );
 });
+
+/// 所有會改到本機紀錄的動作共用的一條隊。
+final visitWriteQueueProvider = Provider<SerialQueue>((ref) => SerialQueue());
 
 final visitSyncEngineProvider = Provider<SyncEngine<Visit>>((ref) {
   final local = ref.watch(localVisitRepositoryProvider);
@@ -207,7 +213,17 @@ final visitSyncEngineProvider = Provider<SyncEngine<Visit>>((ref) {
     ),
     remote: ref.watch(visitRemoteDataSourceProvider),
     loadLocal: local.getAll,
-    saveLocal: local.save,
+    // 跟 VisitRecorder 排同一條隊並重新比一次時間：下載期間剛拍的照片，不能
+    // 被晚到的遠端版本蓋掉。
+    saveLocal: (visit) => ref.read(visitWriteQueueProvider).run(() async {
+      final current = await local.getById(visit.id);
+      if (current != null && !visit.updatedAt.isAfter(current.updatedAt)) {
+        return;
+      }
+      await local.save(visit);
+    }),
+    findLocal: local.getById,
+    accountId: () => ref.read(syncSessionProvider).userId,
   );
 });
 

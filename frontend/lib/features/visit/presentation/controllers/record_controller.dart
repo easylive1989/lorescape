@@ -75,6 +75,8 @@ class RecordController extends AutoDisposeNotifier<RecordState> {
 
   bool _alive = true;
   bool _pickedByUser = false;
+  bool _locating = false;
+  Future<void>? _saving;
   PlaceChoice? _place;
   PlaceLocation? _position;
   Future<Visit>? _visit;
@@ -91,15 +93,23 @@ class RecordController extends AutoDisposeNotifier<RecordState> {
     _locationService = ref.read(locationServiceProvider);
     _places = ref.read(placesRepositoryProvider);
     _language = ref.read(currentLanguageProvider);
-    unawaited(_locate());
     return const RecordState();
   }
 
-  Future<void> _locate() async {
+  /// 找目前的位置與最近的景點。
+  ///
+  /// 由相機頁在相機準備好之後呼叫：兩個權限同時要的話，Android 會直接取消後
+  /// 面那個，定位就永遠等不到結果。找到過或正在找時不會重來。
+  Future<void> locate() async {
+    if (!_alive || _locating || _position != null) return;
+    _locating = true;
+    _update((state) => state.copyWith(isLocating: true));
     try {
       final position = await _locationService.getCurrentLocation();
       _position = position;
       _update((state) => state.copyWith(position: position));
+      // 座標先補上再去找景點：後者要網路，失敗了地圖上也要有這一站。
+      await _fillLocation(position);
       final places = sortPlacesByDistanceFrom(
         await _places.getNearbyPlaces(
           position,
@@ -109,20 +119,28 @@ class RecordController extends AutoDisposeNotifier<RecordState> {
         position,
       );
       final nearest = places.firstOrNull;
-      if (_pickedByUser) return;
-      if (nearest != null &&
+      if (!_pickedByUser &&
+          nearest != null &&
           distanceBetween(position, nearest.location) <= _hereRadius) {
         await _applyPlace(PlaceChoice.fromPlace(nearest));
-      } else if (_visit != null) {
-        // 附近沒有景點，至少把座標補上，旅程地圖才畫得出這一站。
-        await _applyPlace(PlaceChoice(name: '', location: position));
       }
     } catch (e, stack) {
       // 沒有定位或沒有網路都不擋記錄，使用者可以自己取名，或之後再補。
       _log.info('Could not resolve the current place', e, stack);
     } finally {
+      _locating = false;
       _update((state) => state.copyWith(isLocating: false));
     }
+  }
+
+  /// 地點還沒定位到就先記下的那一筆，補上座標。
+  Future<void> _fillLocation(PlaceLocation position) async {
+    final visit = _visit;
+    if (visit == null) return;
+    await _recorder.edit(
+      (await visit).id,
+      (visit) => visit.location == null ? visit.withLocation(position) : visit,
+    );
   }
 
   /// 使用者在「換地點」選的，之後定位的結果不會再蓋掉它。
@@ -135,7 +153,15 @@ class RecordController extends AutoDisposeNotifier<RecordState> {
     _place = place;
     _update((state) => state.copyWith(place: place));
     final visit = _visit;
-    if (visit != null) await _recorder.changePlace((await visit).id, place);
+    if (visit == null) return;
+    final id = (await visit).id;
+    final changed = await _recorder.changePlace(
+      id,
+      place,
+      mergeSameVisit: true,
+    );
+    // 併進先前那一筆的話，之後拍的也要記到那裡。
+    if (changed != null && changed.id != id) _visit = Future.value(changed);
   }
 
   /// 確保這個地點已經記下，回傳那筆紀錄。
@@ -153,7 +179,12 @@ class RecordController extends AutoDisposeNotifier<RecordState> {
       (visit) async {
         // 存檔期間地點才找到的話，補上去。
         if (_place != null && _place != place) {
-          return await _recorder.changePlace(visit.id, _place!) ?? visit;
+          return await _recorder.changePlace(
+                visit.id,
+                _place!,
+                mergeSameVisit: true,
+              ) ??
+              visit;
         }
         return visit;
       },
@@ -165,14 +196,17 @@ class RecordController extends AutoDisposeNotifier<RecordState> {
   }
 
   /// 收下剛拍的一張。
-  Future<void> addPhoto(String capturedPath) async {
+  Future<void> addPhoto(String capturedPath) =>
+      _saving = _addPhoto(capturedPath);
+
+  Future<void> _addPhoto(String capturedPath) async {
     final photo = VisitPhoto(id: const Uuid().v4(), takenAt: DateTime.now());
     await _store.import(photo.id, capturedPath);
-    final visit = await ensureRecorded();
-    await _recorder.edit(
-      visit.id,
-      (visit) => visit.copyWith(photos: [...visit.photos, photo]),
-    );
+    if (!await _attach(photo)) {
+      // 紀錄在這段時間被併到別筆，再記一次會接到對的那筆。
+      _visit = null;
+      await _attach(photo);
+    }
     _unpicked.add(photo);
     final file = await _store.localFile(photo.id);
     _update(
@@ -181,8 +215,26 @@ class RecordController extends AutoDisposeNotifier<RecordState> {
     );
   }
 
+  Future<bool> _attach(VisitPhoto photo) async {
+    final visit = await ensureRecorded();
+    final saved = await _recorder.edit(
+      visit.id,
+      (visit) => visit.copyWith(photos: [...visit.photos, photo]),
+    );
+    return saved != null;
+  }
+
+  /// 記下的那一筆是不是被使用者刪掉了。
+  Future<bool> wasDeleted() async {
+    final visit = _visit;
+    if (visit == null) return false;
+    return !await _recorder.exists((await visit).id);
+  }
+
   /// 離開相機時收尾：剛拍的照片先幫使用者挑過一輪。可以重複呼叫。
   Future<void> pickPhotos() async {
+    // 最後一張可能還在存，等它一起挑；沒存成的由拍照那邊回報。
+    await _saving?.then((_) {}, onError: (_) {});
     final visit = _visit;
     final taken = [..._unpicked];
     _unpicked.clear();

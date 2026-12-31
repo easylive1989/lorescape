@@ -66,6 +66,7 @@ class _VisitViewState extends ConsumerState<_VisitView> {
   late String _savedNote = widget.visit.note;
   Timer? _saveTimer;
   bool _deleted = false;
+  bool _busy = false;
 
   static const Duration _saveDelay = Duration(milliseconds: 800);
 
@@ -111,18 +112,24 @@ class _VisitViewState extends ConsumerState<_VisitView> {
     _savedNote = note;
   }
 
-  Future<bool> _run(Future<void> Function() action) async {
+  Future<void> _run(Future<void> Function() action) async {
     try {
       await action();
-      return true;
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text('visit.save_failed'.tr())));
       }
-      return false;
     }
+  }
+
+  /// 會離開這一頁的動作：做完前不接受下一個，連點才不會開兩個頁面。
+  Future<void> _once(Future<void> Function() action) async {
+    if (_busy) return;
+    _busy = true;
+    await _run(action);
+    _busy = false;
   }
 
   Future<void> _toggle(VisitPhoto photo) => _run(
@@ -137,7 +144,7 @@ class _VisitViewState extends ConsumerState<_VisitView> {
     ),
   );
 
-  Future<void> _changePlace() async {
+  Future<void> _changePlace() => _once(() async {
     final visit = widget.visit;
     final choice = await context.push<PlaceChoice>(
       '/place-picker',
@@ -152,29 +159,26 @@ class _VisitViewState extends ConsumerState<_VisitView> {
         ),
       ),
     );
-    if (choice == null) return;
-    await _run(() => _recorder.changePlace(visit.id, choice));
-  }
+    if (choice != null) await _recorder.changePlace(visit.id, choice);
+  });
 
-  Future<void> _hearStory() async {
+  Future<void> _hearStory() => _once(() async {
     final place = widget.visit.toPlace();
     if (place == null) return;
     final heard = await ref.read(myJourneyProvider.future);
     if (mounted) await openStory(context, place: place, heard: heard);
-  }
+  });
 
-  Future<void> _finish() async {
+  Future<void> _finish() => _once(() async {
     _saveTimer?.cancel();
-    final saved = await _run(() async {
-      await _saveNote();
-      await _recorder.edit(
-        widget.visit.id,
-        (visit) =>
-            visit.photosReviewed ? visit : visit.copyWith(photosReviewed: true),
-      );
-    });
-    if (saved && mounted) context.pop();
-  }
+    await _saveNote();
+    await _recorder.edit(
+      widget.visit.id,
+      (visit) =>
+          visit.photosReviewed ? visit : visit.copyWith(photosReviewed: true),
+    );
+    if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) context.pop();
+  });
 
   Future<void> _delete() async {
     final confirmed = await showAdaptiveAlertDialog<bool>(
@@ -191,10 +195,12 @@ class _VisitViewState extends ConsumerState<_VisitView> {
       ],
     );
     if (confirmed != true || !mounted) return;
-    // 先離開再刪：留在頁面上會閃一下「紀錄已經不在」。
+
     _deleted = true;
+    final deleting = _run(() => _recorder.delete(widget.visit.id));
+    // 不等刪完就離開：留在頁面上會閃一下「紀錄已經不在」。
     context.pop();
-    await _run(() => _recorder.delete(widget.visit.id));
+    await deleting;
   }
 
   @override
@@ -216,73 +222,88 @@ class _VisitViewState extends ConsumerState<_VisitView> {
               padding: const EdgeInsets.only(right: 20),
               child: Text(
                 DateFormat('M/d HH:mm').format(visit.visitedAt),
+                textScaler: MediaQuery.textScalerOf(
+                  context,
+                ).clamp(maxScaleFactor: 1.2),
                 style: numeralStyle(fontSize: 18, color: tokens.ink2),
               ),
             ),
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 20, 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    hint: 'visit.change_place'.tr(),
-                    child: InkWell(
-                      onTap: _changePlace,
-                      child: Text(
-                        placeLabel(visit.name),
-                        style: textTheme.displayMedium?.copyWith(
-                          fontSize: 30,
-                          height: 1.3,
-                          letterSpacing: 0,
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 20, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      hint: 'visit.change_place'.tr(),
+                      child: InkWell(
+                        onTap: _changePlace,
+                        child: Text(
+                          placeLabel(visit.name),
+                          style: textTheme.displayMedium?.copyWith(
+                            fontSize: 30,
+                            height: 1.3,
+                            letterSpacing: 0,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                if (visit.placeId != null) ...[
-                  const SizedBox(width: 12),
-                  FilledButton.icon(
-                    onPressed: _hearStory,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: tokens.clayTint,
-                      foregroundColor: tokens.clay,
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      shape: const StadiumBorder(),
-                      textStyle: textTheme.labelLarge?.copyWith(fontSize: 15),
+                  if (visit.placeId != null) ...[
+                    const SizedBox(width: 12),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 160),
+                      child: MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: 1.3,
+                        child: FilledButton.icon(
+                          onPressed: _hearStory,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: tokens.clayTint,
+                            foregroundColor: tokens.clay,
+                            minimumSize: const Size(0, 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            shape: const StadiumBorder(),
+                            textStyle: textTheme.labelLarge?.copyWith(
+                              fontSize: 15,
+                            ),
+                          ),
+                          icon: const Icon(Icons.headphones_outlined, size: 20),
+                          label: Text(
+                            'visit.story'.tr(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
                     ),
-                    icon: const Icon(Icons.headphones_outlined, size: 20),
-                    label: Text('visit.story'.tr()),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
           if (photos.isNotEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 6, 24, 12),
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  (visit.needsPhotoReview
-                          ? 'visit.picked_hint'
-                          : 'visit.kept_hint')
-                      .tr(args: ['${visit.keptPhotos.length}']),
-                  style: textTheme.bodyMedium?.copyWith(fontSize: 15),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 6, 24, 12),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    (visit.needsPhotoReview
+                            ? 'visit.picked_hint'
+                            : 'visit.kept_hint')
+                        .tr(args: ['${visit.keptPhotos.length}']),
+                    style: textTheme.bodyMedium?.copyWith(fontSize: 15),
+                  ),
                 ),
               ),
             ),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: EdgeInsets.zero,
+            SliverGrid.builder(
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
                 mainAxisSpacing: 3,
@@ -298,34 +319,44 @@ class _VisitViewState extends ConsumerState<_VisitView> {
               ),
             ),
           ],
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-            child: Semantics(
-              label: 'visit.note_label'.tr(),
-              child: TextField(
-                controller: _note,
-                onChanged: _onNoteChanged,
-                minLines: 4,
-                maxLines: null,
-                keyboardType: TextInputType.multiline,
-                textCapitalization: TextCapitalization.sentences,
-                style: textTheme.bodyLarge?.copyWith(fontSize: 17, height: 1.8),
-                decoration: InputDecoration(
-                  hintText: 'visit.note_hint'.tr(),
-                  filled: false,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  contentPadding: EdgeInsets.zero,
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+              child: Semantics(
+                label: 'visit.note_label'.tr(),
+                child: TextField(
+                  controller: _note,
+                  onChanged: _onNoteChanged,
+                  minLines: 4,
+                  maxLines: null,
+                  keyboardType: TextInputType.multiline,
+                  textCapitalization: TextCapitalization.sentences,
+                  style: textTheme.bodyLarge?.copyWith(
+                    fontSize: 17,
+                    height: 1.8,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'visit.note_hint'.tr(),
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                  ),
                 ),
               ),
             ),
           ),
-          Center(
-            child: TextButton(
-              onPressed: _delete,
-              style: TextButton.styleFrom(foregroundColor: tokens.ink2),
-              child: Text('visit.delete'.tr()),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 24),
+              child: Center(
+                child: TextButton(
+                  onPressed: _delete,
+                  style: TextButton.styleFrom(foregroundColor: tokens.ink2),
+                  child: Text('visit.delete'.tr()),
+                ),
+              ),
             ),
           ),
         ],

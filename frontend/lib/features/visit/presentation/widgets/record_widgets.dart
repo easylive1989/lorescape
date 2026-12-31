@@ -149,7 +149,7 @@ class StoryImage extends StatelessWidget {
   }
 }
 
-/// 滿版照片：上下加深，讓疊在上面的字和按鈕看得清楚。
+/// 滿版照片：上下加深，讓疊在上面的字和按鈕看得清楚；下緣接著圓角的內容區。
 class PhotoHero extends StatelessWidget {
   const PhotoHero({
     super.key,
@@ -164,6 +164,7 @@ class PhotoHero extends StatelessWidget {
   /// 疊在照片左下的內容。
   final Widget child;
 
+  static const double _sheetRadius = 28;
   static const Color _shade = Color(0xFF0A0A1C);
 
   @override
@@ -195,32 +196,28 @@ class PhotoHero extends StatelessWidget {
             alignment: Alignment.bottomLeft,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 48),
-              child: child,
+              // 高度是固定的，字放太大會蓋掉整張照片。
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.3,
+                child: child,
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              height: _sheetRadius,
+              decoration: BoxDecoration(
+                color: context.tokens.paper,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(_sheetRadius),
+                ),
+              ),
             ),
           ),
         ],
       ),
     ),
-  );
-}
-
-/// 往上蓋住照片下緣的圓角內容區。
-class HeroSheet extends StatelessWidget {
-  const HeroSheet({super.key, required this.child, required this.padding});
-
-  static const double overlap = 28;
-
-  final Widget child;
-  final EdgeInsets padding;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: padding,
-    decoration: BoxDecoration(
-      color: context.tokens.paper,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(overlap)),
-    ),
-    child: child,
   );
 }
 

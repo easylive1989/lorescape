@@ -33,6 +33,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
+  DateTime? _openedCameraAt;
+
+  /// 連點兩下不能開出兩台相機。
+  void _openCamera() {
+    final now = DateTime.now();
+    final last = _openedCameraAt;
+    if (last != null && now.difference(last) < const Duration(seconds: 1)) {
+      return;
+    }
+    _openedCameraAt = now;
+    context.push('/record');
+  }
+
   @override
   Widget build(BuildContext context) {
     final records = ref.watch(tripRecordsProvider);
@@ -51,7 +64,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
         bottomNavigationBar: SafeArea(
           minimum: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-          child: RecordHereButton(onPressed: () => context.push('/record')),
+          child: RecordHereButton(onPressed: _openCamera),
         ),
       ),
     );
@@ -68,11 +81,10 @@ class _Records extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Stack(
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Stack(
             children: [
               GestureDetector(
                 onTap: () => _openTrip(context, current),
@@ -90,21 +102,17 @@ class _Records extends StatelessWidget {
               ),
             ],
           ),
-          Transform.translate(
-            offset: const Offset(0, -HeroSheet.overlap),
-            child: HeroSheet(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Timeline(record: current),
-                  if (past.isNotEmpty) _PastTrips(records: past),
-                ],
-              ),
-            ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 36),
+          sliver: SliverList.list(children: _timeline(context, current)),
+        ),
+        if (past.isNotEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            sliver: SliverList.list(children: _pastTrips(context, past)),
           ),
-        ],
-      ),
+      ],
     );
   }
 }
@@ -118,35 +126,38 @@ class _Header extends StatelessWidget {
   final bool onPhoto;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            'visit.home_title'.tr(),
-            style: Theme.of(context).textTheme.displayMedium?.copyWith(
-              fontSize: 32,
-              height: 1.3,
-              color: onPhoto ? Colors.white : null,
-              shadows: onPhoto
-                  ? const [Shadow(color: Color(0x99000000), blurRadius: 10)]
-                  : null,
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.3,
+    child: Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'visit.home_title'.tr(),
+              style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                fontSize: 32,
+                height: 1.3,
+                color: onPhoto ? Colors.white : null,
+                shadows: onPhoto
+                    ? const [Shadow(color: Color(0x99000000), blurRadius: 10)]
+                    : null,
+              ),
             ),
           ),
-        ),
-        PhotoOverlayButton(
-          icon: Icons.place_outlined,
-          tooltip: 'visit.open_footprints'.tr(),
-          onPressed: () => context.push('/journey'),
-        ),
-        const SizedBox(width: 10),
-        PhotoOverlayButton(
-          icon: Icons.person_outline,
-          tooltip: 'visit.open_settings'.tr(),
-          onPressed: () => context.push('/settings'),
-        ),
-      ],
+          PhotoOverlayButton(
+            icon: Icons.place_outlined,
+            tooltip: 'visit.open_footprints'.tr(),
+            onPressed: () => context.push('/journey'),
+          ),
+          const SizedBox(width: 10),
+          PhotoOverlayButton(
+            icon: Icons.person_outline,
+            tooltip: 'visit.open_settings'.tr(),
+            onPressed: () => context.push('/settings'),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -197,52 +208,38 @@ class _HeroText extends StatelessWidget {
 }
 
 /// 最新的在最上面：剛記下的那一筆，回到首頁馬上看得到。
-class _Timeline extends StatelessWidget {
-  const _Timeline({required this.record});
-
-  final TripRecord record;
-
-  @override
-  Widget build(BuildContext context) {
-    if (record.stops.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Text(
-          'visit.trip_empty'.tr(),
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-      );
-    }
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final yesterday = DateTime(now.year, now.month, now.day - 1);
-    final days = record.days.reversed.toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (dayIndex, day) in days.indexed) ...[
-          if (dayIndex > 0) const SizedBox(height: 26),
-          TimelineDayHeader(
-            label: day.date == today
-                ? 'visit.today'.tr()
-                : day.date == yesterday
-                ? 'visit.yesterday'.tr()
-                : 'visit.day_number'.tr(
-                    args: ['${record.dayNumber(day.date)}'],
-                  ),
-            date: day.date,
-          ),
-          for (final (index, stop) in day.stops.reversed.indexed)
-            _HomeStop(
-              key: ValueKey(stop.id),
-              stop: stop,
-              isNewest: dayIndex == 0 && index == 0,
-              isLastOfDay: index == day.stops.length - 1,
-            ),
-        ],
-      ],
-    );
+List<Widget> _timeline(BuildContext context, TripRecord record) {
+  if (record.stops.isEmpty) {
+    return [
+      Text(
+        'visit.trip_empty'.tr(),
+        style: Theme.of(context).textTheme.bodyMedium,
+      ),
+    ];
   }
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final yesterday = DateTime(now.year, now.month, now.day - 1);
+  return [
+    for (final (dayIndex, day) in record.days.reversed.indexed) ...[
+      if (dayIndex > 0) const SizedBox(height: 26),
+      TimelineDayHeader(
+        label: day.date == today
+            ? 'visit.today'.tr()
+            : day.date == yesterday
+            ? 'visit.yesterday'.tr()
+            : 'visit.day_number'.tr(args: ['${record.dayNumber(day.date)}']),
+        date: day.date,
+      ),
+      for (final (index, stop) in day.stops.reversed.indexed)
+        _HomeStop(
+          key: ValueKey(stop.id),
+          stop: stop,
+          isNewest: dayIndex == 0 && index == 0,
+          isLastOfDay: index == day.stops.length - 1,
+        ),
+    ],
+  ];
 }
 
 class _HomeStop extends StatelessWidget {
@@ -308,42 +305,30 @@ class _HomeStop extends StatelessWidget {
   }
 }
 
-class _PastTrips extends StatelessWidget {
-  const _PastTrips({required this.records});
-
-  final List<TripRecord> records;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 36),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'visit.past_trips'.tr(),
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 19),
-        ),
-        const SizedBox(height: 14),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final width = (constraints.maxWidth - 12) / 2;
-            return Wrap(
-              spacing: 12,
-              runSpacing: 20,
-              children: [
-                for (final record in records)
-                  SizedBox(
-                    width: width,
-                    child: _PastTrip(record: record),
-                  ),
-              ],
-            );
-          },
-        ),
-      ],
+/// 標題與兩個一排的旅程。
+List<Widget> _pastTrips(BuildContext context, List<TripRecord> records) => [
+  Text(
+    'visit.past_trips'.tr(),
+    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 19),
+  ),
+  const SizedBox(height: 14),
+  for (var i = 0; i < records.length; i += 2)
+    Padding(
+      padding: EdgeInsets.only(top: i == 0 ? 0 : 20),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: _PastTrip(record: records[i])),
+          const SizedBox(width: 12),
+          Expanded(
+            child: i + 1 < records.length
+                ? _PastTrip(record: records[i + 1])
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
     ),
-  );
-}
+];
 
 class _PastTrip extends StatelessWidget {
   const _PastTrip({required this.record});

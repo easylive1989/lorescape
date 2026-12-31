@@ -207,7 +207,7 @@ void main() {
 
     testWidgets(
       'given a trip pushed from home with no entries, when the user taps '
-      'the explore CTA, then the app lands on the explore tab and the trip '
+      'the explore CTA, then the explore page opens over home and the trip '
       'is not left on the back stack',
       (tester) async {
         final trip = buildTrip(id: 'empty', name: 'Empty Trip');
@@ -229,16 +229,15 @@ void main() {
         await tester.tap(find.text('trip.empty_cta'));
         await tester.pumpAndSettle();
 
-        // 落點是首頁（探索地圖）：初始渲染已經記過一次 '/'，這裡確認 CTA
-        // 之後又重新落在 '/' 一次，不是原本那次殘留的記錄。
-        expect(visitedLocations.length, greaterThan(before));
-        expect(visitedLocations.last, '/');
-        // 用 go 而非 push：確認旅程路由被取代，返回堆疊裡沒留下它——若退回
-        // push，這裡會變成能 pop。
-        final homeContext = tester.element(
-          find.byKey(const ValueKey('home-screen')),
+        final explore = tester.element(
+          find.byKey(const ValueKey('explore-screen')),
         );
-        expect(Navigator.canPop(homeContext), isFalse);
+        // 首頁墊在探索頁底下，而不是剛離開的那本空旅程。
+        GoRouter.of(explore).pop();
+        await tester.pumpAndSettle();
+        expect(visitedLocations.length, greaterThan(before));
+        final home = tester.element(find.byKey(const ValueKey('home-screen')));
+        expect(Navigator.canPop(home), isFalse);
       },
     );
 
@@ -487,6 +486,10 @@ Future<void> _givenTripDetailScreenWithRouter(
             ),
           );
         },
+      ),
+      GoRoute(
+        path: '/explore',
+        builder: (_, _) => const Scaffold(key: ValueKey('explore-screen')),
       ),
       GoRoute(
         path: '/detail',

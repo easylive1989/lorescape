@@ -19,16 +19,20 @@ create table if not exists public.visits (
 
 alter table public.visits enable row level security;
 
+drop policy if exists "Users can read their own visits" on public.visits;
 create policy "Users can read their own visits"
   on public.visits for select to authenticated
   using ((select auth.uid()) = user_id);
+drop policy if exists "Users can insert their own visits" on public.visits;
 create policy "Users can insert their own visits"
   on public.visits for insert to authenticated
   with check ((select auth.uid()) = user_id);
+drop policy if exists "Users can update their own visits" on public.visits;
 create policy "Users can update their own visits"
   on public.visits for update to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
+drop policy if exists "Users can delete their own visits" on public.visits;
 create policy "Users can delete their own visits"
   on public.visits for delete to authenticated
   using ((select auth.uid()) = user_id);
@@ -45,18 +49,21 @@ values
 on conflict (id) do nothing;
 
 -- 路徑是 `<user_id>/<photo_id>.jpg`，第一層資料夾就是擁有者。
+drop policy if exists "Users can read their own visit photos" on storage.objects;
 create policy "Users can read their own visit photos"
   on storage.objects for select to authenticated
   using (
     bucket_id = 'visit-photos'
     and (storage.foldername(name))[1] = (select auth.uid())::text
   );
+drop policy if exists "Users can upload their own visit photos" on storage.objects;
 create policy "Users can upload their own visit photos"
   on storage.objects for insert to authenticated
   with check (
     bucket_id = 'visit-photos'
     and (storage.foldername(name))[1] = (select auth.uid())::text
   );
+drop policy if exists "Users can replace their own visit photos" on storage.objects;
 create policy "Users can replace their own visit photos"
   on storage.objects for update to authenticated
   using (
@@ -67,6 +74,7 @@ create policy "Users can replace their own visit photos"
     bucket_id = 'visit-photos'
     and (storage.foldername(name))[1] = (select auth.uid())::text
   );
+drop policy if exists "Users can delete their own visit photos" on storage.objects;
 create policy "Users can delete their own visit photos"
   on storage.objects for delete to authenticated
   using (

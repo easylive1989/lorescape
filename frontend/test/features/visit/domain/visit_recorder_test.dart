@@ -22,6 +22,7 @@ class _Setup {
   final remote = FakeVisitPhotoRemote();
   ({String id, DateTime? since})? current;
   DateTime now = DateTime(2024, 5, 1, 10);
+  List<DateTime> stories = const [];
   int _ids = 0;
 
   late final recorder = VisitRecorder(
@@ -34,6 +35,7 @@ class _Setup {
         current = id == null ? null : (id: id, since: now),
     newId: () => 'id-${++_ids}',
     now: () => now,
+    storyTimes: (_) async => stories,
   );
 }
 
@@ -165,5 +167,44 @@ void main() {
     expect(await s.visits.getAll(), isEmpty);
     expect(s.photos.ids, isEmpty);
     expect(s.remote.paths, isEmpty);
+  });
+
+  test('given photos were filed before the place was known, when it turns out '
+      'to be a place recorded earlier, then they join that record', () async {
+    final s = _Setup();
+    final first = await s.recorder.record(_temple);
+    await s.recorder.edit(
+      first.id,
+      (visit) => visit.copyWith(photos: [buildPhoto('a')], note: 'First'),
+    );
+    s.now = s.now.add(const Duration(hours: 1));
+    final unnamed = await s.recorder.record(const PlaceChoice(name: ''));
+    await s.recorder.edit(
+      unnamed.id,
+      (visit) => visit.copyWith(photos: [buildPhoto('b')]),
+    );
+
+    final merged = await s.recorder.changePlace(
+      unnamed.id,
+      _temple,
+      mergeSameVisit: true,
+    );
+
+    expect(merged?.id, first.id);
+    final visit = (await s.visits.getAll()).single;
+    expect(visit.photos.map((photo) => photo.id), ['a', 'b']);
+    expect(visit.note, 'First');
+  });
+
+  test('given a story was heard yesterday, when the last record is older than '
+      'that, then the trip is still in progress', () async {
+    final s = _Setup();
+    final visit = await s.recorder.record(_temple);
+
+    s.now = DateTime(2024, 5, 5);
+    expect(await s.recorder.activeTripId(), isNull);
+
+    s.stories = [DateTime(2024, 5, 4)];
+    expect(await s.recorder.activeTripId(), visit.tripId);
   });
 }

@@ -28,7 +28,9 @@ class FloatingBackButton extends StatelessWidget {
         label: MaterialLocalizations.of(context).backButtonTooltip,
         child: InkResponse(
           key: const Key('floating-back'),
-          onTap: onPressed ?? () => context.pop(),
+          onTap:
+              onPressed ??
+              () => context.canPop() ? context.pop() : context.go('/'),
           child: Container(
             width: size,
             height: size,

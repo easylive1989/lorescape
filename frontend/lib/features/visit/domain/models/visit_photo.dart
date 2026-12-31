@@ -23,7 +23,7 @@ class VisitPhoto extends Equatable {
   VisitPhoto withKept(bool kept) =>
       VisitPhoto(id: id, takenAt: takenAt, kept: kept, remotePath: remotePath);
 
-  VisitPhoto withRemotePath(String? remotePath) =>
+  VisitPhoto withRemotePath(String remotePath) =>
       VisitPhoto(id: id, takenAt: takenAt, kept: kept, remotePath: remotePath);
 
   Map<String, dynamic> toJson() => {

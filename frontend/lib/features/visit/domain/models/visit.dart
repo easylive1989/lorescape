@@ -87,6 +87,27 @@ class Visit extends Equatable {
   /// 移到另一趟旅程；`null` 代表不屬於任何旅程。
   Visit withTripId(String? tripId) => _copy(tripId: tripId);
 
+  /// 補上還沒有的座標。
+  Visit withLocation(PlaceLocation location) => withPlace(
+    name: name,
+    placeId: placeId,
+    address: address,
+    location: location,
+  );
+
+  /// 記下一張照片備份到哪裡。
+  ///
+  /// 這不是使用者的修改，修改時間只往後推到剛好夠同步出去：推到現在的話，會
+  /// 蓋掉使用者稍早在另一台手機離線寫的心得。
+  Visit withRemotePath(String photoId, String path) => _copy(
+    tripId: tripId,
+    updatedAt: updatedAt.add(const Duration(milliseconds: 1)),
+    photos: [
+      for (final photo in photos)
+        photo.id == photoId ? photo.withRemotePath(path) : photo,
+    ],
+  );
+
   Visit copyWith({
     String? note,
     List<VisitPhoto>? photos,
@@ -103,6 +124,7 @@ class Visit extends Equatable {
     String? note,
     List<VisitPhoto>? photos,
     bool? photosReviewed,
+    DateTime? updatedAt,
   }) => Visit(
     id: id,
     tripId: tripId,
@@ -111,7 +133,7 @@ class Visit extends Equatable {
     address: address,
     location: location,
     visitedAt: visitedAt,
-    updatedAt: DateTime.now(),
+    updatedAt: updatedAt ?? DateTime.now(),
     note: note ?? this.note,
     photos: photos ?? this.photos,
     photosReviewed: photosReviewed ?? this.photosReviewed,

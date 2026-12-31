@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:context_app/app/config/lorescape_tokens.dart';
 import 'package:context_app/app/config/theme_config.dart';
 import 'package:context_app/features/explore/domain/models/place_location.dart';
@@ -113,7 +115,7 @@ class _PlacePickerScreenState extends ConsumerState<PlacePickerScreen> {
           // 打字時把空間讓給輸入欄。
           if (!keyboardOpen)
             SizedBox(
-              height: 260,
+              height: min(260, MediaQuery.sizeOf(context).height * 0.3),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -143,56 +145,76 @@ class _PlacePickerScreenState extends ConsumerState<PlacePickerScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            placeLabel(choice?.name ?? ''),
-                            key: const Key('picked-place'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.displayMedium
-                                ?.copyWith(
-                                  fontSize: 28,
-                                  height: 1.3,
-                                  letterSpacing: 0,
-                                ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          DateFormat('HH:mm').format(args.time),
-                          style: numeralStyle(
-                            fontSize: 24,
-                            color: tokens.clay,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
+                    // 地名跟著清單一起捲，鍵盤打開或字放大時才擠得下。
                     Expanded(
-                      child: nearby.isLoading
-                          ? const Center(child: AdaptiveProgressIndicator())
-                          : places.isEmpty
-                          ? Text(
-                              'visit.nearby_empty'.tr(),
-                              style: Theme.of(context).textTheme.bodyMedium,
-                            )
-                          : ListView(
-                              padding: EdgeInsets.zero,
+                      child: ListView(
+                        padding: EdgeInsets.zero,
+                        children: [
+                          MediaQuery.withClampedTextScaling(
+                            maxScaleFactor: 1.3,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
                               children: [
-                                for (final (:place, :meters) in places)
-                                  _PlaceRow(
-                                    name: place.name,
-                                    meters: meters,
-                                    selected: place.placeId == choice?.placeId,
-                                    onTap: () => _pick(place),
+                                Expanded(
+                                  child: Text(
+                                    placeLabel(choice?.name ?? ''),
+                                    key: const Key('picked-place'),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .displayMedium
+                                        ?.copyWith(
+                                          fontSize: 28,
+                                          height: 1.3,
+                                          letterSpacing: 0,
+                                        ),
                                   ),
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  DateFormat('HH:mm').format(args.time),
+                                  style: numeralStyle(
+                                    fontSize: 24,
+                                    color: tokens.clay,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                               ],
                             ),
+                          ),
+                          const SizedBox(height: 12),
+                          if (nearby.isLoading)
+                            const Center(child: AdaptiveProgressIndicator())
+                          else if (nearby.hasError) ...[
+                            Text(
+                              'visit.nearby_error'.tr(),
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: TextButton(
+                                onPressed: () => ref.invalidate(
+                                  _nearbyProvider(args.position),
+                                ),
+                                child: Text('visit.retry'.tr()),
+                              ),
+                            ),
+                          ] else if (places.isEmpty)
+                            Text(
+                              'visit.nearby_empty'.tr(),
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                          for (final (:place, :meters) in places)
+                            _PlaceRow(
+                              name: place.name,
+                              meters: meters,
+                              selected: place.placeId == choice?.placeId,
+                              onTap: () => _pick(place),
+                            ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 8),
                     TextField(
@@ -329,24 +351,31 @@ class _PlaceRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
+              // 字放大到一行放不下時，距離會排到地名下面。
               Expanded(
-                child: Text(
-                  name,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: tokens.ink,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                meters < 1000
-                    ? 'visit.meters'.tr(args: ['${meters.round()}'])
-                    : 'visit.kilometers'.tr(
-                        args: [(meters / 1000).toStringAsFixed(1)],
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  children: [
+                    Text(
+                      name,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: tokens.ink,
                       ),
-                style: numeralStyle(fontSize: 16, color: tokens.ink2),
+                    ),
+                    Text(
+                      meters < 1000
+                          ? 'visit.meters'.tr(args: ['${meters.round()}'])
+                          : 'visit.kilometers'.tr(
+                              args: [(meters / 1000).toStringAsFixed(1)],
+                            ),
+                      style: numeralStyle(fontSize: 16, color: tokens.ink2),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

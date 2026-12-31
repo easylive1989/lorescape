@@ -1,5 +1,7 @@
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui' show ImageDescriptor, ImmutableBuffer;
 
 import 'package:context_app/features/visit/domain/models/visit_photo.dart';
 import 'package:context_app/features/visit/domain/services/visit_photo_store.dart';
@@ -93,7 +95,23 @@ class FileVisitPhotoStore implements VisitPhotoStore {
       minWidth: _backupShortEdge,
       minHeight: _backupShortEdge,
       quality: _backupQuality,
+      inSampleSize: await _sampleSize(file.path),
     );
+  }
+
+  /// Android 解碼時先縮小的倍數（2 的次方），縮完短邊仍不小於備份的尺寸。
+  /// 五千萬畫素的照片整張攤開要兩百 MB，直接解碼會讓 App 記憶體不足。
+  Future<int> _sampleSize(String path) async {
+    final buffer = await ImmutableBuffer.fromFilePath(path);
+    final descriptor = await ImageDescriptor.encoded(buffer);
+    final shortEdge = min(descriptor.width, descriptor.height);
+    descriptor.dispose();
+    buffer.dispose();
+    var size = 1;
+    while (shortEdge ~/ (size * 2) >= _backupShortEdge) {
+      size *= 2;
+    }
+    return size;
   }
 
   @override

@@ -14,6 +14,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logging/logging.dart';
+
+final _log = Logger('RecordScreen');
 
 /// 「記下這裡」：打開就是相機，地點自動找好。不拍也可以，按完成就記下。
 class RecordScreen extends ConsumerStatefulWidget {
@@ -29,7 +32,14 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
   CameraProblem? _problem;
   bool _ready = false;
   bool _shooting = false;
-  bool _finishing = false;
+
+  /// 一次只做一件事：連點不會開兩個頁面，也不會重複離開。
+  bool _busy = false;
+  bool _left = false;
+
+  /// 真的去過背景。權限對話框關掉時也會收到 resumed，那時不能重來，否則被拒
+  /// 絕後會一直跳出同一個對話框。
+  bool _paused = false;
 
   /// 蓋在別的頁面底下時不開相機。
   bool _covered = false;
@@ -38,12 +48,19 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // 相機預覽是直的，轉成橫向會變形；拍的照片仍依手機方向記錄。
+    unawaited(
+      SystemChrome.setPreferredOrientations(const [
+        DeviceOrientation.portraitUp,
+      ]),
+    );
     unawaited(_openCamera());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(SystemChrome.setPreferredOrientations(const []));
     unawaited(_camera?.close());
     super.dispose();
   }
@@ -53,9 +70,11 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
     // 用 paused 而不是 inactive：系統的權限對話框也會讓 App 變成 inactive，
     // 那時把相機關掉會永遠開不起來。
     if (state == AppLifecycleState.paused) {
+      _paused = true;
       unawaited(_closeCamera());
-    } else if (state == AppLifecycleState.resumed && !_covered) {
-      unawaited(_openCamera());
+    } else if (state == AppLifecycleState.resumed && _paused) {
+      _paused = false;
+      if (!_covered) unawaited(_openCamera());
     }
   }
 
@@ -77,6 +96,8 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
       _ready = problem == null;
       _problem = problem;
     });
+    // 相機的權限問完了才輪到定位；從設定頁開完權限回來也會再試一次。
+    unawaited(_controller.locate());
   }
 
   Future<void> _closeCamera() async {
@@ -100,21 +121,33 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
   RecordController get _controller =>
       ref.read(recordControllerProvider.notifier);
 
-  Future<void> _shoot() async {
+  /// 做 [action]，做完前不接受下一個；失敗時顯示 [errorKey]。
+  Future<void> _run(String errorKey, Future<void> Function() action) async {
+    if (_busy) return;
+    _busy = true;
+    try {
+      await action();
+    } catch (e, stack) {
+      _log.warning('Recording action failed', e, stack);
+      _showMessage(errorKey);
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<void> _shoot() => _run('visit.photo_failed', () async {
     final camera = _camera;
-    if (camera == null || !_ready || _shooting || _finishing) return;
+    if (camera == null || !_ready) return;
     setState(() => _shooting = true);
     unawaited(HapticFeedback.lightImpact());
     try {
       await _controller.addPhoto(await camera.takePhoto());
-    } catch (_) {
-      _showMessage('visit.photo_failed');
     } finally {
       if (mounted) setState(() => _shooting = false);
     }
-  }
+  });
 
-  Future<void> _changePlace() async {
+  Future<void> _changePlace() => _run('visit.save_failed', () async {
     final state = ref.read(recordControllerProvider);
     final choice = await _leaveFor(
       () => context.push<PlaceChoice>(
@@ -126,55 +159,37 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         ),
       ),
     );
-    if (choice == null || !mounted) return;
-    try {
-      await _controller.choosePlace(choice);
-    } catch (_) {
-      _showMessage('visit.save_failed');
-    }
-  }
+    if (choice != null && mounted) await _controller.choosePlace(choice);
+  });
 
-  Future<void> _hearStory() async {
-    try {
-      // 先記下再去聽：故事才會歸到同一趟旅程的同一站。
-      final visit = await _controller.ensureRecorded();
-      final place = visit.toPlace();
-      if (place == null || !mounted) return;
-      final heard = await ref.read(myJourneyProvider.future);
-      if (!mounted) return;
-      await _leaveFor<void>(
-        () => openStory(context, place: place, heard: heard),
-      );
-    } catch (_) {
-      _showMessage('visit.save_failed');
-    }
-  }
+  Future<void> _hearStory() => _run('visit.save_failed', () async {
+    // 先記下再去聽：故事才會歸到同一趟旅程的同一站。
+    final visit = await _controller.ensureRecorded();
+    final place = visit.toPlace();
+    if (place == null || !mounted) return;
+    final heard = await ref.read(myJourneyProvider.future);
+    if (!mounted) return;
+    await _leaveFor<void>(() => openStory(context, place: place, heard: heard));
+  });
 
-  Future<void> _finish() async {
-    if (_finishing || _shooting) return;
-    setState(() => _finishing = true);
-    try {
-      final controller = _controller;
-      await controller.ensureRecorded();
-      unawaited(controller.pickPhotos());
-      if (mounted) context.pop();
-    } catch (_) {
-      _showMessage('visit.save_failed');
-      if (mounted) setState(() => _finishing = false);
-    }
-  }
-
-  void _close() {
-    unawaited(_controller.pickPhotos());
-    context.pop();
-  }
-
-  Future<void> _reviewPhotos() async {
+  Future<void> _reviewPhotos() => _run('visit.save_failed', () async {
     final controller = _controller;
     final visit = await controller.ensureRecorded();
     await controller.pickPhotos();
     if (!mounted) return;
     await _leaveFor<void>(() => context.push('/visit/${visit.id}'));
+    // 在那一頁把紀錄刪掉了，就不該留在相機裡接著拍。
+    if (mounted && await controller.wasDeleted()) _leave();
+  });
+
+  Future<void> _finish() => _run('visit.save_failed', () async {
+    await _controller.ensureRecorded();
+    _leave();
+  });
+
+  /// 照片的收尾在 [PopScope] 做，滑動返回也會經過那裡。
+  void _leave() {
+    if (mounted && !_left) context.pop();
   }
 
   void _showMessage(String key) {
@@ -193,68 +208,72 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
       value: SystemUiOverlayStyle.light,
       child: PopScope(
         onPopInvokedWithResult: (didPop, _) {
-          // 滑動返回沒有經過 _close / _finish，照片一樣要挑。
-          if (didPop && !_finishing) unawaited(_controller.pickPhotos());
+          if (!didPop || _left) return;
+          _left = true;
+          unawaited(_controller.pickPhotos());
         },
         child: Scaffold(
           backgroundColor: tokens.inkBg,
-          body: SafeArea(
-            child: Column(
-              children: [
-                _TopBar(state: state, onClose: _close, onPlace: _changePlace),
-                Expanded(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (_problem case final problem?)
-                        _CameraProblemView(
-                          problem: problem,
-                          onOpenSettings: () => ref
-                              .read(locationServiceProvider)
-                              .openAppSettings(),
-                        )
-                      else if (_ready)
-                        _camera!.buildPreview()
-                      else
-                        ColoredBox(color: tokens.inkBg2),
-                      if (state.place?.placeId != null)
-                        Align(
-                          alignment: Alignment.bottomCenter,
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 14),
-                            child: _StoryButton(onPressed: _hearStory),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 14, bottom: 18),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      state.photoCount == 0
-                          ? 'visit.no_photo_needed'.tr()
-                          : 'visit.recorded_count'.tr(
-                              args: ['${state.photoCount}'],
+          body: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: SafeArea(
+              child: Column(
+                children: [
+                  _TopBar(state: state, onClose: _leave, onPlace: _changePlace),
+                  Expanded(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (_problem case final problem?)
+                          _CameraProblemView(
+                            problem: problem,
+                            onOpenSettings: () => ref
+                                .read(locationServiceProvider)
+                                .openAppSettings(),
+                          )
+                        else if (_ready)
+                          _camera!.buildPreview()
+                        else
+                          ColoredBox(color: tokens.inkBg2),
+                        if (state.place?.placeId != null)
+                          Align(
+                            alignment: Alignment.bottomCenter,
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: _StoryButton(onPressed: _hearStory),
                             ),
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                          ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 14, bottom: 18),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        state.photoCount == 0
+                            ? 'visit.no_photo_needed'.tr()
+                            : 'visit.recorded_count'.tr(
+                                args: ['${state.photoCount}'],
+                              ),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                _Controls(
-                  state: state,
-                  canShoot: _ready && !_shooting,
-                  onReview: _reviewPhotos,
-                  onShoot: _shoot,
-                  onFinish: _finish,
-                ),
-                const SizedBox(height: 20),
-              ],
+                  _Controls(
+                    state: state,
+                    canShoot: _ready && !_shooting,
+                    onReview: _reviewPhotos,
+                    onShoot: _shoot,
+                    onFinish: _finish,
+                  ),
+                  const SizedBox(height: 20),
+                ],
+              ),
             ),
           ),
         ),
@@ -313,13 +332,17 @@ class _TopBar extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Text(
-                      name.isEmpty
-                          ? 'visit.set_place'.tr()
-                          : 'visit.change_place'.tr(),
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: LorescapeTokens.light.accentOnDark,
+                    Flexible(
+                      child: Text(
+                        name.isEmpty
+                            ? 'visit.set_place'.tr()
+                            : 'visit.change_place'.tr(),
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: LorescapeTokens.light.accentOnDark,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],

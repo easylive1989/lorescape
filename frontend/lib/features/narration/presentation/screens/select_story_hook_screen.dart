@@ -601,7 +601,7 @@ class StoryHookCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(
-                    width: 26,
+                    width: 32,
                     child: Text(
                       index.toString().padLeft(2, '0'),
                       style: GoogleFonts.notoSerifTc(
@@ -612,7 +612,7 @@ class StoryHookCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
