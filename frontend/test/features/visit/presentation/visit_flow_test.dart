@@ -290,24 +290,37 @@ void main() {
     expect(app.camera.isOpen, isFalse);
   });
 
-  testWidgets('given a photo is still being taken, when the user closes the '
-      'camera, then the photo is not lost', (tester) async {
-    final app = _App()..camera = FakeCameraSession(shutterDelay: 1500);
-    await app.pump(tester);
-    await _tap(tester, find.text('visit.record_here'));
-    await tester.tap(_shutter());
-    await tester.tap(find.byIcon(Icons.close));
-    await tester.pumpAndSettle(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(seconds: 2));
-    await tester.pumpAndSettle();
+  // 短的在離場動畫途中拍完，長的在頁面消失之後才拍完。
+  for (final delay in [100, 1500]) {
+    testWidgets('given the last photo of a burst takes $delay ms, when the '
+        'user closes the camera right away, then it is saved and culled with '
+        'the others', (tester) async {
+      final app = _App()
+        ..camera = FakeCameraSession(shutterDelay: delay)
+        ..analyzer = FakePhotoAnalyzer(const [
+          PhotoQuality(sharpness: 50, hash: 1),
+          PhotoQuality(sharpness: 90, hash: 1),
+        ]);
+      await app.pump(tester);
+      await _tap(tester, find.text('visit.record_here'));
+      await tester.tap(_shutter());
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      await tester.tap(_shutter());
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
 
-    expect((await app.visits.getAll()).single.photos, hasLength(1));
-    expect(app.camera.isOpen, isFalse);
-    final scope = ProviderScope.containerOf(
-      tester.element(find.byType(HomeScreen)),
-    );
-    expect(scope.read(photosAwaitingPickProvider), isFalse);
-  });
+      final photos = (await app.visits.getAll()).single.photos;
+      expect(photos.map((photo) => photo.kept), [false, true]);
+      expect(app.camera.isOpen, isFalse);
+      final scope = ProviderScope.containerOf(
+        tester.element(find.byType(HomeScreen)),
+      );
+      expect(scope.read(photosAwaitingPickProvider), isFalse);
+    });
+  }
 
   testWidgets('given a photo was taken before the place was found, when it is '
       'found later, then its story can be heard', (tester) async {

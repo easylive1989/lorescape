@@ -233,7 +233,11 @@ class _RecordScreenState extends ConsumerState<RecordScreen>
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop || _left) return;
           _left = true;
-          unawaited(_controller.pickPhotos());
+          final controller = _controller;
+          // 正在拍的那張先存好，才會跟其他張一起挑。
+          unawaited(
+            (_shot ?? Future.value()).then((_) => controller.pickPhotos()),
+          );
         },
         child: Scaffold(
           backgroundColor: tokens.inkBg,
