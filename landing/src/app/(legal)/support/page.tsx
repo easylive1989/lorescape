@@ -6,7 +6,7 @@ import { getDictionary } from "@/i18n/dictionaries";
 export const metadata: Metadata = {
   title: "Support — Lorescape",
   description:
-    "Contact Lorescape support or browse frequently asked questions about the AI audio guide.",
+    "Contact Lorescape support, or find answers about recording trips, photo backup and stories.",
   alternates: { canonical: "/support" },
 };
 
@@ -15,117 +15,75 @@ export default function SupportPage() {
   return (
     <>
       <Navbar d={d} homeHref="/en" />
-      <main className="bg-paper pt-32 pb-24 px-6">
-        <article
-          className="
-            max-w-3xl mx-auto text-ink-2 leading-relaxed
-            [&_h2]:text-2xl [&_h2]:font-serif [&_h2]:font-bold [&_h2]:text-ink [&_h2]:tracking-wide [&_h2]:mb-4
-            [&_p]:mb-4
-            [&_strong]:text-ink [&_strong]:font-semibold
-            [&_a]:text-clay [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-clay-deep
-          "
-        >
-          <header className="mb-10">
-            <h1 className="text-4xl md:text-5xl font-serif font-bold tracking-wide text-ink mb-3">
-              👋 Welcome to Lorescape Support
-            </h1>
+      <main>
+        <article className="legal">
+          <header>
+            <h1>Support</h1>
+            <p>
+              Write to{" "}
+              <a href="mailto:support@lorescape.app">support@lorescape.app</a>.
+              We usually reply within 24–48 hours.
+            </p>
           </header>
 
+          <h2>How do I record a place?</h2>
           <p>
-            Thank you for choosing <strong>Lorescape</strong>. We are dedicated
-            to providing you with the most immersive AI audio guide experience.
-            If you have any questions, feedback, or need to report a bug,
-            please feel free to reach out to us.
+            Tap <strong>Record this place</strong> on the home screen. Take a
+            photo, or just tap <strong>Done</strong>. The place is added to your
+            current trip.
           </p>
 
-          {/* Contact callout */}
-          <div className="paper-card rounded-2xl p-6 my-8 border-l-4 border-clay/60">
-            <div className="flex items-start gap-3">
-              <span className="text-2xl leading-none" aria-hidden="true">
-                📧
-              </span>
-              <div className="flex-1 min-w-0">
-                <h2>Contact Us</h2>
-                <ul className="space-y-2 list-disc ml-6">
-                  <li>
-                    <strong>Support Email</strong>:{" "}
-                    <a href="mailto:support@lorescape.app">
-                      support@lorescape.app
-                    </a>
-                  </li>
-                  <li>
-                    <strong>Response Time</strong>: We typically respond within
-                    24–48 hours.
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
+          <h2>Can I add places after the trip?</h2>
+          <p>
+            Yes. In the camera, open your album and pick photos. They are
+            grouped by when they were taken, and you choose which groups to add.
+            On Android the system photo picker removes the location from photos,
+            so you may need to name the places yourself.
+          </p>
 
-          {/* FAQ callout */}
-          <div className="paper-card rounded-2xl p-6 my-8 border-l-4 border-clay-deep/60">
-            <div className="flex items-start gap-3">
-              <span className="text-2xl leading-none" aria-hidden="true">
-                ❓
-              </span>
-              <div className="flex-1 min-w-0">
-                <h2>Frequently Asked Questions</h2>
+          <h2>Where are my photos stored?</h2>
+          <p>
+            The originals stay on your phone. If you sign in, compressed copies
+            of the photos you keep are backed up to your account. If you
+            don&apos;t sign in, nothing is uploaded and deleting the App deletes
+            your records.
+          </p>
 
-                <p>
-                  <strong>Q: Why can&apos;t I hear the audio guide?</strong>
-                </p>
-                <p>
-                  A: Please check if your device is in silent mode and ensure
-                  you have granted audio permissions to the app. We recommend
-                  using headphones for the best immersive experience.
-                </p>
+          <h2>Why aren&apos;t my photos backing up?</h2>
+          <p>
+            By default photos are uploaded only on Wi-Fi. You can change this in{" "}
+            <strong>Me</strong> &gt; <strong>Account &amp; backup</strong>.
+            Photos you left out aren&apos;t uploaded.
+          </p>
 
-                <p>
-                  <strong>Q: Is an internet connection required?</strong>
-                </p>
-                <p>
-                  A: Yes. An active internet connection is required to
-                  generate real-time historical insights based on your
-                  location.
-                </p>
+          <h2>Why can&apos;t I hear the story?</h2>
+          <p>
+            Check that your phone isn&apos;t on silent and the volume is up.
+            Creating a new story also needs an internet connection.
+          </p>
 
-                <p>
-                  <strong>Q: Is my location being tracked?</strong>
-                </p>
-                <p>
-                  A: <strong>Lorescape</strong> only accesses your location
-                  when you use the &quot;Explore&quot; feature to find nearby
-                  points of interest. We do not track your location in the
-                  background. Your privacy is our priority.
-                </p>
+          <h2>Are the stories accurate?</h2>
+          <p>
+            Stories are written by AI from public sources such as Wikipedia, and
+            the sources are listed. AI can still get things wrong. If you spot a
+            mistake, please tell us.
+          </p>
 
-                <p>
-                  <strong>
-                    Q: Is the historical information provided by AI 100%
-                    accurate?
-                  </strong>
-                </p>
-                <p>
-                  A: Our AI persona acts as a &quot;Rigorous Historian&quot;
-                  and strives to provide fact-based information. However,
-                  AI-generated content may occasionally contain errors. If you
-                  spot any inaccuracies, please let us know.
-                </p>
+          <h2>Is my location being tracked?</h2>
+          <p>
+            No. The App reads your location while you are using it, to find the
+            place you are at and stories nearby. It does not track you in the
+            background.
+          </p>
 
-                <p>
-                  <strong>Q: How do I delete my account and data?</strong>
-                </p>
-                <p>
-                  A: You can request account deletion at any time. Go to{" "}
-                  <strong>[Settings]</strong> &gt;{" "}
-                  <strong>[Delete Account]</strong> within the app. All your
-                  personal data and &quot;Knowledge Journey&quot; records
-                  will be permanently deleted immediately. You can also
-                  contact us via email for assistance.
-                </p>
-              </div>
-            </div>
-          </div>
+          <h2>How do I delete my account and data?</h2>
+          <p>
+            Open <strong>Me</strong> &gt; <strong>Account &amp; backup</strong>{" "}
+            &gt; <strong>Delete account</strong> and submit the request form. If
+            you aren&apos;t signed in, it is under{" "}
+            <strong>About &amp; privacy</strong>. We process requests within 30
+            days. You can also email us.
+          </p>
         </article>
       </main>
       <Footer d={d} homeHref="/en" />

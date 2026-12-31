@@ -344,6 +344,7 @@ class _TopBar extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Flexible(
+                      flex: 3,
                       child: Text(
                         title,
                         maxLines: 1,
@@ -356,6 +357,7 @@ class _TopBar extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
+                    // 字很短，不跟地名平分寬度，不然地名會太早被截斷。
                     Flexible(
                       child: Text(
                         name.isEmpty

@@ -1,5 +1,12 @@
-/// The Lorescape app icon, rendered as a rounded tile by the
-/// `.brand .seal` / `.foot__brand .seal` containers.
+/// App 圖示，品牌名稱旁的小方塊。
 export default function BrandSeal() {
-  return <img src="/images/app_icon.png" alt="" />;
+  return (
+    <img
+      className="seal"
+      src="/images/app_icon.png"
+      alt=""
+      width={128}
+      height={128}
+    />
+  );
 }

@@ -1,68 +1,38 @@
-import type { Dict } from "@/i18n/dictionaries";
+import AppShot from "./AppShot";
 import StoreButtons from "./StoreButtons";
-import { showDownloadLinks } from "@/lib/downloadLinks";
+import type { Dict } from "@/i18n/dictionaries";
+import type { Locale } from "@/i18n/config";
 
-/// Centered hero: pill kicker, headline, lede, store CTAs and a wide "plate"
-/// showcase image with a now-playing tag and caption.
-export default function Hero({ d, store }: { d: Dict["hero"]; store: Dict["storeButtons"] }) {
+/// 滿版照片，跟 App 首頁同一個開場；手機畫面壓在照片下緣。
+export default function Hero({
+  d,
+  store,
+  locale,
+}: {
+  d: Dict["hero"];
+  store: Dict["storeButtons"];
+  locale: Locale;
+}) {
   return (
     <section className="hero" id="top">
-      <div className="wrap">
-        <span className="pill">
-          <span className="dot" />
-          {d.pill}
-        </span>
-        <h1>
-          {d.headlineTop}
-          <br />
-          <span className="clay">{d.headlineClay}</span>
-        </h1>
-        <p className="lede">{d.lede}</p>
-        {showDownloadLinks && (
-          <div className="hero__cta">
-            <StoreButtons location="hero" variant="light" labels={store} />
-          </div>
-        )}
-        <div className="hero__scroll">
-          {d.scroll}
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M6 9l6 6 6-6" />
-          </svg>
-        </div>
+      <div className="hero__photo">
+        <img src="/images/park.webp" alt="" fetchPriority="high" />
       </div>
-
-      <div className="wrap">
-        <div className="plate">
-          <div className="plate__frame">
-            <img src="/images/stpeters.jpg" alt={d.plateImageAlt} />
-            <span className="plate__tag">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polygon points="7 4 20 12 7 20" fill="currentColor" stroke="none" />
-              </svg>
-              {d.nowTouring}
-            </span>
-            <div className="plate__cap">
-              <span className="ln" />
-              <span>
-                <span className="t">{d.plateTitle}</span>
-                <span className="o">{d.plateOrigin}</span>
-              </span>
-            </div>
+      <div className="wrap hero__in">
+        <div className="hero__text">
+          <h1>
+            {d.h1.map((line) => (
+              <span key={line}>{line} </span>
+            ))}
+          </h1>
+          <p className="hero__lede">{d.lede}</p>
+          <div className="stores">
+            <StoreButtons location="hero" labels={store} />
           </div>
+          <p className="hero__note">{d.note}</p>
+        </div>
+        <div className="hero__shot">
+          <AppShot locale={locale} name="home" alt={d.screenAlt} eager />
         </div>
       </div>
     </section>

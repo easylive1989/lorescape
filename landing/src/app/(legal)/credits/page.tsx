@@ -56,36 +56,30 @@ export default function CreditsPage() {
   return (
     <>
       <Navbar d={d} homeHref="/en" />
-      <main className="bg-paper pt-32 pb-24 px-6">
-        <article
-          className="
-            max-w-3xl mx-auto text-ink-2 leading-relaxed
-            [&_a]:text-clay [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-clay-deep
-            [&_strong]:text-ink [&_strong]:font-semibold
-          "
-        >
-          <header className="mb-10">
-            <h1 className="text-4xl md:text-5xl font-serif font-bold tracking-wide text-ink mb-3">
+      <main>
+        <article className="legal">
+          <header>
+            <h1>
               圖片來源 · Image Credits
             </h1>
-            <p className="text-sm uppercase tracking-widest text-ink-3">
+            <p>
               Photography on this site
             </p>
           </header>
 
-          <p className="mb-8">
+          <p>
             本站使用的景點照片來自 Wikimedia Commons，依各自的授權條款使用並標示
             出處如下。The photography on this landing page is sourced from
             Wikimedia Commons and used under the licenses below.
           </p>
 
-          <ul className="space-y-6">
+          <ul>
             {credits.map((c) => (
-              <li key={c.source} className="paper-card rounded-2xl p-5">
-                <p className="mb-1">
+              <li key={c.source}>
+                <p>
                   <strong>{c.subject}</strong>
                 </p>
-                <p className="text-sm">
+                <p>
                   © {c.author} ·{" "}
                   <a href={c.licenseUrl} target="_blank" rel="noopener noreferrer">
                     {c.license}
@@ -96,7 +90,7 @@ export default function CreditsPage() {
                   </a>
                 </p>
                 {c.note && (
-                  <p className="text-sm text-ink-3 mt-1">{c.note}</p>
+                  <p>{c.note}</p>
                 )}
               </li>
             ))}

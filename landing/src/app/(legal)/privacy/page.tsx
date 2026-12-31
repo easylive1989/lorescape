@@ -6,7 +6,7 @@ import { getDictionary } from "@/i18n/dictionaries";
 export const metadata: Metadata = {
   title: "Privacy Policy — Lorescape",
   description:
-    "How Lorescape collects, uses, and protects your information when you use our AI audio guide.",
+    "How Lorescape collects, uses, and protects your information, including the places, photos and notes you record.",
   alternates: { canonical: "/privacy" },
 };
 
@@ -15,26 +15,14 @@ export default function PrivacyPage() {
   return (
     <>
       <Navbar d={d} homeHref="/en" />
-      <main className="bg-paper pt-32 pb-24 px-6">
-        <article
-          className="
-            max-w-3xl mx-auto text-ink-2 leading-relaxed
-            [&_h2]:text-2xl [&_h2]:md:text-3xl [&_h2]:font-serif [&_h2]:font-bold [&_h2]:text-ink
-            [&_h2]:tracking-wide [&_h2]:mt-12 [&_h2]:mb-4
-            [&_p]:mb-4
-            [&_ul]:mb-4 [&_ul]:space-y-2
-            [&_ul>li]:list-disc [&_ul>li]:ml-6
-            [&_ul>li>ul]:mt-2 [&_ul>li>ul]:mb-0
-            [&_strong]:text-ink [&_strong]:font-semibold
-            [&_a]:text-clay [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-clay-deep
-          "
-        >
-          <header className="mb-10">
-            <h1 className="text-4xl md:text-5xl font-serif font-bold tracking-wide text-ink mb-3">
+      <main>
+        <article className="legal">
+          <header>
+            <h1>
               Privacy Policy
             </h1>
-            <p className="text-sm uppercase tracking-widest text-ink-3">
-              Last Updated: 2026-08-20
+            <p>
+              Last Updated: 2026-12-31
             </p>
           </header>
 
@@ -46,7 +34,7 @@ export default function PrivacyPage() {
 
           <h2>1. Information We Collect</h2>
           <p>
-            To provide location-based AI guide services, we may collect the
+            To record your trips and tell stories about places, we may collect the
             following types of information:
           </p>
           <ul>
@@ -55,39 +43,44 @@ export default function PrivacyPage() {
               <ul>
                 <li>
                   We request access to your precise location (GPS coordinates)
-                  when you use the &quot;Explore&quot; or &quot;Guide&quot;
-                  features.
+                  when you record a place or look for stories nearby.
                 </li>
                 <li>
-                  <strong>Purpose</strong>: Strictly used to fetch nearby
-                  historical landmarks and generate context-aware audio content
-                  tailored to your location.
+                  <strong>Purpose</strong>: Used to find the name of the place
+                  you are at, to show nearby places, and to draw your trip on a
+                  map.
                 </li>
                 <li>
                   <strong>Storage</strong>: Location data is processed locally
                   or sent to the server for real-time queries only while the
                   App is in use. We <strong>do not</strong> keep a log of your
                   device&apos;s GPS positions, nor do we track your location in
-                  the background. Note that a landmark you save to your Journey
-                  is stored together with{" "}
-                  <strong>that landmark&apos;s own coordinates</strong>, and
-                  that if you are signed in this is backed up to our servers —
-                  see &quot;Cloud Backup &amp; Sync&quot; below.
+                  the background. Each place you record is stored together with{" "}
+                  <strong>its own coordinates</strong> (or the spot you were
+                  at, if you named the place yourself). If you are signed in,
+                  this is backed up to our servers — see &quot;Cloud Backup
+                  &amp; Sync&quot; below.
                 </li>
               </ul>
             </li>
             <li>
-              <strong>Usage Data &amp; Journey of Exploration</strong>
+              <strong>Places, Photos and Notes</strong>
               <ul>
                 <li>
-                  We record your interactions within the App, such as which
-                  landmarks you have visited and the narration depth you
-                  selected (Brief / Deep Dive).
+                  We store what you record: places, the time you were there,
+                  photos you take in the App or choose from your album, your
+                  notes, your trips, and the stories you listened to.
                 </li>
                 <li>
-                  <strong>Purpose</strong>: Used to build your personalized
-                  &quot;Journey of Exploration,&quot; allowing you to review
-                  your cultural journey.
+                  The App uses the camera only while the camera screen is open,
+                  and sees only the album photos you pick. When you add photos
+                  from your album, it reads the time and location saved in them
+                  to group them by place.
+                </li>
+                <li>
+                  Choosing the sharper photos happens{" "}
+                  <strong>on your device</strong>. Photos and notes are never
+                  sent to AI services.
                 </li>
               </ul>
             </li>
@@ -109,44 +102,44 @@ export default function PrivacyPage() {
 
           <h2>2. Cloud Backup &amp; Sync</h2>
           <p>
-            <strong>If you are signed in</strong>, your{" "}
-            <strong>Journey of Exploration</strong> (saved landmarks) and your{" "}
-            <strong>Trips</strong> are backed up to our servers automatically,
-            so they survive reinstalling the App and follow you to a new
-            device. Signing in is what turns this on — there is no separate
-            switch.
+            <strong>If you are signed in</strong>, your places, notes, trips,
+            stories and the photos you keep are backed up to our servers
+            automatically, so they survive reinstalling the App and follow you
+            to a new device. By default, photos are uploaded only on Wi-Fi.
           </p>
           <p>
             <strong>If you are not signed in</strong>, none of this leaves your
-            device. Your journeys and trips are stored locally and are lost if
-            you delete the App.
+            device. Your records are stored locally and are lost if you delete
+            the App.
           </p>
           <ul>
             <li>
-              <strong>What is uploaded</strong>: for each saved landmark, its
-              name, address, cover image URL, the landmark&apos;s coordinates,
-              the guide text generated for it, the language, and the
-              created/updated timestamps; for each trip, its name and dates.
+              <strong>What is uploaded</strong>: for each place, its name,
+              address, coordinates, time and your note; for each story, the
+              landmark, its text, cover image URL and language; for each trip,
+              its name and dates; and a compressed copy of each photo you keep,
+              with embedded data such as GPS location removed.
             </li>
             <li>
-              <strong>What is not uploaded</strong>: your device&apos;s GPS
-              trail, your photos, and your Quick Guide entries, which stay on
-              your device.
+              <strong>What is not uploaded</strong>: original photos, photos
+              you left out before they were backed up, and any trail of your
+              device&apos;s GPS positions. If you leave out a photo after it was
+              backed up, the copy is removed when you delete that place.
             </li>
             <li>
-              <strong>Access</strong>: rows are protected by row-level security
-              so an account can only ever read and write its own data.
+              <strong>Access</strong>: records and photos are protected so that
+              an account can only ever read and write its own data.
             </li>
           </ul>
 
           <h2>3. AI Technology &amp; Data Processing</h2>
           <p>
             The App utilizes advanced Artificial Intelligence technologies
-            (e.g., OpenAI GPT or Google Gemini) to generate guide content.
+            (e.g., OpenAI GPT or Google Gemini) to generate stories.
           </p>
           <ul>
             <li>
-              <strong>Data Transmission</strong>: When you start a guide,
+              <strong>Data Transmission</strong>: When you ask for a story,
               metadata related to the landmark (e.g., name, location tags) is
               sent to third-party AI service providers to generate the text.
             </li>
@@ -184,7 +177,7 @@ export default function PrivacyPage() {
               data.
             </li>
             <li>
-              Your &quot;Journey of Exploration&quot; data is retained until
+              Your backed-up records are retained until
               you choose to delete your account.
             </li>
           </ul>
@@ -197,8 +190,8 @@ export default function PrivacyPage() {
           <ul>
             <li>
               <strong>How to request deletion</strong>: open{" "}
-              <strong>[Settings]</strong> &gt; tap{" "}
-              <strong>[Delete Account]</strong> in the App, which opens our
+              <strong>Me</strong> &gt; <strong>Account &amp; backup</strong> &gt;{" "}
+              <strong>Delete account</strong> in the App, which opens our
               deletion request form. Submit it from — or naming — the account
               you signed in with, so we can tell which data is yours. You can
               also open the form directly:{" "}
@@ -212,7 +205,7 @@ export default function PrivacyPage() {
               . Requests are actioned manually by our team within 30 days.
             </li>
             <li>
-              Once actioned, your guide history and personal settings are
+              Once actioned, your records, photos and personal settings are
               permanently removed from our servers and cannot be recovered.
               Deleting the App removes the local copy on that device. If you
               never signed in, there is nothing on our servers to delete —

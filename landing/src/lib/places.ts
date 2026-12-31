@@ -439,3 +439,8 @@ export function placeSlugs(): string[] {
 export function getPlace(slug: string): Place | null {
   return places.find((p) => p.slug === slug) ?? null;
 }
+
+/// 首頁與頁尾連到各地方頁用的名稱清單。
+export function listPlaces(locale: Locale): { slug: string; name: string }[] {
+  return places.map((p) => ({ slug: p.slug, name: p[locale].placeName }));
+}

@@ -8,105 +8,52 @@ export interface Dict {
   };
   storeButtons: { ios: string; android: string };
   hero: {
-    pill: string;
-    headlineTop: string;
-    headlineClay: string;
+    h1: string[];
     lede: string;
-    scroll: string;
-    nowTouring: string;
-    plateTitle: string;
-    plateImageAlt: string;
-    plateOrigin: string;
+    note: string;
+    screenAlt: string;
   };
-  manifesto: { line1: string; line2Lead: string; line2Quote: string; cite: string };
-  localStories: {
-    no: string;
-    h2Top: string;
-    h2Bottom: string;
-    lede: string;
-    card1Title: string;
-    card1Body: string;
-    card2Title: string;
-    card2Body: string;
-    mediaCap: string;
-    mediaOrigin: string;
-    mediaAlt: string;
-  };
-  manyAngles: {
-    no: string;
-    over: string;
-    h2Top: string;
-    h2Bottom: string;
-    lede: string;
-    modes: { num: string; title: string; body: string }[];
-    nowPlaying: string;
-    phoneTitleTop: string;
-    phoneTitleBottom: string;
-    phoneSubtitle: string;
-    phoneImageAlt: string;
-  };
-  exploreNearby: {
-    over: string;
+  /// 一天的時間軸。`shot` 對應 public/images/app/<locale>/<shot>-<theme>.webp。
+  day: {
     h2: string;
-    body: string;
-    checks: string[];
-    chips: string[]; // 對應 [自然,人文,信仰,城市] 四項
+    steps: {
+      time: string;
+      title: string;
+      body: string;
+      shot: "camera" | "story" | "visit" | "trip";
+      alt: string;
+    }[];
+  };
+  ease: { h2: string; items: { title: string; body: string }[] };
+  stories: {
+    h2: string;
+    body: string[];
+    place: string;
     imageAlt: string;
+    lines: [string, string, string]; // 唸過的、正在唸的、還沒唸的
+    placesLabel: string;
   };
-  // 目前不 render：App 的書架（旅程手記）功能自 2026-08-11 起隱藏
-  // （frontend 的 kBookshelfEnabled = false）。文案與 JourneyJournal 元件
-  // 都保留，功能一恢復就把 page.tsx 的 <JourneyJournal /> 與 nav 的
-  // 「旅程手記」/「Journey Journal」項目加回去即可。
-  journeyJournal: {
-    no: string;
+  privacy: {
     h2: string;
-    lede: string;
-    stats: { num: string; lab: string; caption: string; body: string }[];
-  };
-  videoDemo: {
-    caption: string;
-    ariaLabel: string;
-  };
-  trust: {
-    no: string;
-    h2: string;
-    lede: string;
-    proof: string;
+    items: { title: string; body: string }[];
+    link: string;
   };
   pricing: {
-    no: string;
     h2: string;
-    lede: string;
-    trialBadge: string;
-    recommendedBadge: string;
-    plans: {
-      name: string;
-      price: string;
-      period: string;
-      desc: string;
-      trial: boolean;
-      recommended: boolean;
-    }[];
+    plans: { name: string; price: string; period: string; desc: string }[];
     note: string;
   };
-  finalCTA: {
-    over: string;
-    h2Top: string;
-    h2Bottom: string;
-    body: string;
-    imageAlt: string;
-  };
+  finalCTA: { h2: string; body: string; imageAlt: string };
   footer: {
     tag: string;
     colProduct: string;
-    colCompany: string;
+    colPlaces: string;
+    colAbout: string;
     contact: string;
-    colLegal: string;
     privacy: string;
     terms: string;
     credits: string;
     copyright: string;
-    version: string;
   };
   metadata: {
     title: string;
@@ -126,362 +73,345 @@ export interface Dict {
 const zh: Dict = {
   nav: {
     links: [
-      { label: "在地故事", anchor: "#stories" },
-      { label: "多種角度", anchor: "#angles" },
-      { label: "探索附近", anchor: "#explore" },
+      { label: "怎麼用", anchor: "#day" },
+      { label: "聽故事", anchor: "#stories" },
+      { label: "費用", anchor: "#pricing" },
     ],
     downloadApp: "下載 App",
     switchTo: "EN",
   },
-  storeButtons: { ios: "即刻取得", android: "立即下載" },
+  storeButtons: { ios: "下載", android: "下載" },
   hero: {
-    pill: "AI 隨行的旅行說書人",
-    headlineTop: "體驗歷史",
-    headlineClay: "而不只是風景",
-    lede: "你的隨身 AI 旅行說書人。走到哪，就把那裡的來歷、傳說與歷史，說給你聽。",
-    scroll: "向下捲動",
-    nowTouring: "正在導覽",
-    plateTitle: "摧毀與重生的百年豪賭",
-    plateImageAlt: "聖伯多祿大殿",
-    plateOrigin: "St. Peter's Basilica · Vatican",
+    h1: ["下一次出門，", "從這裡開始記。"],
+    lede: "Lorescape 是旅遊紀錄 App。到一個地方，按一下、拍照，就記好了。照片和心得，回家再慢慢整理。",
+    note: "免費，不用先註冊",
+    screenAlt: "Lorescape 首頁：兩天一夜旅程的照片和時間軸",
   },
-  manifesto: {
-    line1: "別再低頭盯著螢幕。",
-    line2Lead: "抬起眼睛，",
-    line2Quote: "世界本身就是展品。",
-    cite: "Lorescape · 旅行說書人",
-  },
-  localStories: {
-    no: "功能 01",
-    h2Top: "為眼前的風景，",
-    h2Bottom: "即時寫一篇故事",
-    lede: "不是條列式的百科資料。Lorescape 為你經過的每座地標、古蹟與山林，當場編寫一篇有人物、有轉折、值得細讀的故事。",
-    card1Title: "值得細讀的歷史長文",
-    card1Body: "有起承轉合、有人物與懸念的敘事，而不是冰冷的年份與條目。",
-    card2Title: "一鍵化為語音",
-    card2Body: "把手機收進口袋，邊走邊聽它把這裡的來歷娓娓道來。",
-    mediaCap: "台中朝聖宮",
-    mediaOrigin: "Chaosheng Temple · Taichung",
-    mediaAlt: "台中朝聖宮",
-  },
-  manyAngles: {
-    no: "功能 02",
-    over: "Many Angles, One Place",
-    h2Top: "同一座地標，",
-    h2Bottom: "不只一個故事",
-    lede: "權謀、傳說、建築祕辛——AI 在每個地點為你備好幾種切入角度。挑一個最吸引你的，開始聆聽。",
-    modes: [
+  day: {
+    h2: "出門一天，它怎麼幫你記",
+    steps: [
       {
-        num: "01",
-        title: "摧毀與重生的百年豪賭",
-        body: "儒略二世決定拆毀君士坦丁大帝的千年古教堂，這場瘋狂重建竟耗時百餘年。",
+        time: "14:20",
+        title: "到了，按「記下這裡」",
+        body: "打開就是相機。地名會自己找好，照片也自動歸到這趟旅程。不想拍照，直接按完成也會記下來。",
+        shot: "camera",
+        alt: "拍照畫面：地名已經找好，下面有快門和完成",
       },
       {
-        num: "02",
-        title: "祭壇之下的神聖祕密",
-        body: "世界上最大的教堂並非教宗的主教座堂，因為它底下埋藏著更神聖的祕密。",
+        time: "14:30",
+        title: "好奇這裡的來歷，就聽一段",
+        body: "挑一個想聽的題目，大約 15 秒寫好，直接唸給你聽。眼睛可以留給眼前的風景。",
+        shot: "story",
+        alt: "故事播放畫面：正在唸屋頂剪黏的由來",
       },
       {
-        num: "03",
-        title: "文藝復興巨匠的接力賽",
-        body: "米開朗基羅與拉斐爾輪番上陣，在同一座教堂留下各自的瘋狂印記。",
+        time: "21:00",
+        title: "晚上，看一眼今天的照片",
+        body: "連拍的只留最清楚的一張，拍糊的先放一邊。選得不對，點一下就改。想寫，再補一句心得。",
+        shot: "visit",
+        alt: "挑照片畫面：九張照片裡留下五張，下面是心得",
+      },
+      {
+        time: "回家後",
+        title: "整趟旅程已經排好了",
+        body: "路線、照片、心得和聽過的故事，按時間放在同一頁。想給朋友看，就分享成長圖。",
+        shot: "trip",
+        alt: "旅程回顧畫面：路線地圖，接著是第一天的照片和心得",
       },
     ],
-    nowPlaying: "正在播放",
-    phoneTitleTop: "摧毀與重生的",
-    phoneTitleBottom: "百年豪賭",
-    phoneSubtitle: "St. Peter's Basilica",
-    phoneImageAlt: "聖伯多祿大殿導覽",
   },
-  exploreNearby: {
-    over: "功能 03 · Explore Nearby",
-    h2: "探索身邊的風景",
-    body: "翻開地圖之前，先看看方圓之內。Lorescape 依距離與主題，為你列出附近值得停留的每一個角落——每一種風景，都有屬於它的故事。",
-    checks: [
-      "依距離篩選，只看走得到的地方",
-      "多種主題分類，各有專屬故事",
-      "收藏想去的地點，隨時回來",
-    ],
-    chips: ["自然景觀", "人文古蹟", "信仰聖地", "城市地標"],
-    imageAlt: "公園步道",
-  },
-  journeyJournal: {
-    no: "功能 04",
-    h2: "你的旅程，自動成冊",
-    lede: "每一次駐足，都被悄悄寫進一本屬於你的旅行手記。",
-    stats: [
-      { num: "I", lab: "Auto Journal", caption: "自動成篇", body: "每聽完一段故事，就自動留下一篇可回味的手記。" },
-      { num: "II", lab: "Trips", caption: "依旅程歸檔", body: "把沿途的記錄整理成一趟趟旅程，井然有序。" },
-      { num: "III", lab: "Timeline", caption: "沿時間軸重溫", body: "順著時間軸回看，隨時重返走過的任何一個角落。" },
+  ease: {
+    h2: "這些都不用你做",
+    items: [
+      {
+        title: "不用先建旅程",
+        body: "記下第一個地點，旅程就開始了。三天沒有新紀錄，就當作結束。",
+      },
+      {
+        title: "不用打地名",
+        body: "依你的位置列出附近的地點，選錯了隨時能換。",
+      },
+      {
+        title: "不用怕忘了記",
+        body: "回頭從相簿選照片，會依拍照時間分好，勾要的加進來就行。",
+      },
     ],
   },
-  videoDemo: {
-    caption: "看看 Lorescape 如何把眼前的風景，變成一段值得細聽的故事。",
-    ariaLabel: "Lorescape App 示範影片",
+  stories: {
+    h2: "站在它面前，聽它的來歷",
+    body: [
+      "每個故事都以維基百科這類公開資料為本，聽完看得到出處。",
+      "找不到可靠的資料時，App 會直接跟你說這裡還沒有故事，不會編一個給你。",
+    ],
+    place: "聖彼得大殿，梵蒂岡",
+    imageAlt: "黃昏時的聖彼得大殿正面",
+    lines: [
+      "聖彼得大殿是世界上最大的教堂。",
+      "可是，它並不是教宗的主教座堂。",
+      "真正的那一座在羅馬城的另一頭，叫拉特朗聖若望大殿。",
+    ],
+    placesLabel: "先讀幾個地方的故事",
   },
-  trust: {
-    no: "以史實為本",
-    h2: "AI 說的，是真的嗎？",
-    lede:
-      "每一則故事都以 Wikipedia 為事實依據，並附上出處連結——不是 AI 憑空杜撰。你聽到的每一段脈絡，都能回溯到可查證的來源。",
-    proof: "每則故事，皆附 Wikipedia 出處",
+  privacy: {
+    h2: "照片是你的",
+    items: [
+      {
+        title: "沒登入，就只在手機上",
+        body: "紀錄、照片和心得都留在這台手機，不會上傳。",
+      },
+      {
+        title: "登入才備份",
+        body: "只備份你留下的照片。上傳前會壓縮，並拿掉照片檔裡的位置資訊。",
+      },
+      {
+        title: "只有你讀得到",
+        body: "備份只有你的帳號能開。照片預設等到有 Wi-Fi 才傳，出國也省網路。",
+      },
+    ],
+    link: "看完整的隱私政策",
   },
   pricing: {
-    no: "方案",
-    h2: "先免費試用 7 天，喜歡再訂閱",
-    lede: "付費方案皆含 7 天免費試用，隨時可取消。",
-    trialBadge: "7 天免費試用",
-    recommendedBadge: "推薦",
+    h2: "記錄旅行不用錢",
     plans: [
       {
         name: "免費",
         price: "NT$0",
         period: "",
-        desc: "每天一篇 AI 導覽",
-        trial: false,
-        recommended: false,
+        desc: "記地點、拍照、寫心得、分享都不限次數，每天可以聽 1 個故事。",
       },
       {
-        name: "週訂",
+        name: "每週",
         price: "NT$33",
         period: "/ 週",
-        desc: "無限 AI 導覽",
-        trial: false,
-        recommended: false,
+        desc: "故事不限次數，一趟旅行剛好。",
       },
+      { name: "每月", price: "NT$150", period: "/ 月", desc: "故事不限次數。" },
       {
-        name: "月訂",
-        price: "NT$150",
-        period: "/ 月",
-        desc: "無限 AI 導覽",
-        trial: true,
-        recommended: false,
-      },
-      {
-        name: "年訂",
+        name: "每年",
         price: "NT$660",
         period: "/ 年",
-        desc: "最超值，約 4.4 個月月費",
-        trial: true,
-        recommended: true,
+        desc: "故事不限次數，平均一個月 NT$55。",
       },
     ],
-    note: "價格依地區與商店而異；訂閱可隨時於 App Store / Google Play 取消。",
+    note: "以上是台灣的價格，其他地區以商店顯示為準。訂閱到期會自動續訂，隨時可以在 App Store 或 Google Play 取消。",
   },
   finalCTA: {
-    over: "開始你的第一段故事",
-    h2Top: "城市是一本書。",
-    h2Bottom: "開始閱讀吧。",
-    body: "一路聽，一路讀，讓每一次駐足都留下故事。",
-    imageAlt: "阿格拉紅堡",
+    h2: "下一趟，想去哪？",
+    body: "先把 App 裝好，到了再打開。",
+    imageAlt: "通往阿格拉紅堡城門的路",
   },
   footer: {
-    tag: "溫潤紙感 × 文學宋體 × 陶土點綴——為旅途中的每一段故事而設計。",
+    tag: "旅途中記下來，回家慢慢看。",
     colProduct: "產品",
-    colCompany: "公司",
+    colPlaces: "地方的故事",
+    colAbout: "關於",
     contact: "聯絡我們",
-    colLegal: "法律",
     privacy: "隱私政策",
     terms: "使用條款",
     credits: "圖片來源",
-    copyright: "© 2026 Lorescape. 版權所有。",
-    version: "旅行說書人 · v1.0",
+    copyright: "© 2026 Lorescape",
   },
   metadata: {
-    title: "Lorescape 讀景 — AI 語音導覽 App，讓每一處風景開口說故事",
-    description: "走到哪聽到哪的景點語音導覽 App。Lorescape 讀景是你 AI 隨行的旅行說書人，把眼前景點的來歷、傳說與歷史即時編寫成值得細讀的故事，還能化作語音邊走邊聽。",
-    keywords: ["語音導覽 app", "景點導覽 app", "AI 導覽", "旅遊導覽", "景點故事", "在地故事", "文化旅遊", "旅行說書人", "Lorescape", "讀景"],
-    ogTitle: "Lorescape — 讓每一處風景，開口說它的故事",
-    ogDescription: "AI 隨行的旅行說書人，為每一處風景備好屬於它的故事。",
+    title:
+      "Lorescape 讀景｜旅遊紀錄 App：記地點、拍照、寫心得，也能聽景點語音導覽",
+    description:
+      "Lorescape 讀景是免費的旅遊紀錄 App。到一個地方按一下、拍照就記好，回家再挑照片、寫心得，整趟旅程自動排成時間軸。還能聽眼前景點的 AI 語音導覽，每天免費一個。",
+    keywords: [
+      "旅遊紀錄 app",
+      "旅行日記 app",
+      "旅遊日記",
+      "旅行手帳 app",
+      "旅遊相簿",
+      "語音導覽 app",
+      "景點導覽 app",
+      "AI 導覽",
+      "Lorescape",
+      "讀景",
+    ],
+    ogTitle: "Lorescape：下一次出門，從這裡開始記",
+    ogDescription:
+      "到一個地方，按一下、拍照，就記好了。照片和心得，回家再慢慢整理。",
   },
   story: {
-    eyebrow: "來自 Lorescape 的每日故事",
-    continueCta: "想聽完整故事？下載 App，每天還有一則新的。",
-    notFoundTitle: "這則故事還在路上",
-    notFoundBody:
-      "我們找不到這一則故事，但每天都有一則新的在等你。下載 Lorescape，" +
-      "走到哪，就聽那裡的歷史故事。",
+    eyebrow: "Lorescape 地方故事",
+    continueCta: "下載 Lorescape，走到哪都能聽一段，也把你的旅程記下來。",
+    notFoundTitle: "找不到這則故事",
+    notFoundBody: "這個網址沒有故事。下載 Lorescape，走到哪都能聽那裡的來歷。",
   },
 };
 
 const en: Dict = {
   nav: {
     links: [
-      { label: "Local Stories", anchor: "#stories" },
-      { label: "Many Angles", anchor: "#angles" },
-      { label: "Explore Nearby", anchor: "#explore" },
+      { label: "How it works", anchor: "#day" },
+      { label: "Stories", anchor: "#stories" },
+      { label: "Pricing", anchor: "#pricing" },
     ],
-    downloadApp: "Download App",
+    downloadApp: "Get the app",
     switchTo: "中文",
   },
-  storeButtons: { ios: "Download on the", android: "GET IT ON" },
+  storeButtons: { ios: "Download on the", android: "Get it on" },
   hero: {
-    pill: "Your AI travel storyteller",
-    headlineTop: "Experience history,",
-    headlineClay: "not just the view",
-    lede: "Your pocket AI storyteller. Wherever you go, it tells you the origins, legends, and history of the place around you.",
-    scroll: "Scroll down",
-    nowTouring: "Now touring",
-    plateTitle: "A century-long gamble of ruin and rebirth",
-    plateImageAlt: "St. Peter's Basilica",
-    plateOrigin: "St. Peter's Basilica · Vatican",
+    h1: ["Next time you", "head out, start here."],
+    lede: "Lorescape is a travel journal app. Tap once when you get somewhere, take a photo, and it’s recorded. Sort the photos and write notes when you’re home.",
+    note: "Free, no sign-up needed",
+    screenAlt:
+      "Lorescape home screen: photos and a timeline from a two-day trip",
   },
-  manifesto: {
-    line1: "Stop staring down at your screen.",
-    line2Lead: "Look up — ",
-    line2Quote: "the world itself is the exhibit.",
-    cite: "Lorescape · Field Notes",
-  },
-  localStories: {
-    no: "Feature 01",
-    h2Top: "A story for the view in front of you,",
-    h2Bottom: "written on the spot",
-    lede: "Not a bullet-point encyclopedia entry. For every landmark, monument, and mountain you pass, Lorescape composes a story with characters, twists, and depth worth reading.",
-    card1Title: "Long-form history worth reading",
-    card1Body: "Narrative with arc, characters, and suspense — not cold dates and entries.",
-    card2Title: "Turn it into audio with one tap",
-    card2Body: "Slip your phone into your pocket and listen as it recounts the story while you walk.",
-    mediaCap: "Chaosheng Temple, Taichung",
-    mediaOrigin: "Chaosheng Temple · Taichung",
-    mediaAlt: "Chaosheng Temple",
-  },
-  manyAngles: {
-    no: "Feature 02",
-    over: "Many Angles, One Place",
-    h2Top: "One landmark,",
-    h2Bottom: "more than one story",
-    lede: "Politics, legends, architectural secrets — AI prepares several angles for every place. Pick the one that draws you in and start listening.",
-    modes: [
+  day: {
+    h2: "How it keeps up with your day",
+    steps: [
       {
-        num: "01",
-        title: "A century-long gamble of ruin and rebirth",
-        body: "Pope Julius II tore down Constantine's thousand-year-old basilica — and the audacious rebuild took over a century.",
+        time: "14:20",
+        title: "You arrive. Tap “Record this place”",
+        body: "It opens on the camera. The place name is found for you, and photos go into the current trip. Don’t feel like taking one? Tap Done and the place is still recorded.",
+        shot: "camera",
+        alt: "Camera screen with the place name already filled in, a shutter and a Done button",
       },
       {
-        num: "02",
-        title: "The sacred secret beneath the altar",
-        body: "The world's largest church isn't the pope's cathedral — because something far holier lies buried beneath it.",
+        time: "14:30",
+        title: "Curious about it? Hear a story",
+        body: "Pick a topic. It’s written in about 15 seconds and read aloud, so your eyes can stay on the view.",
+        shot: "story",
+        alt: "Story player reading about the temple’s roof decorations",
       },
       {
-        num: "03",
-        title: "A relay race of Renaissance masters",
-        body: "Michelangelo and Raphael took turns, each leaving their own audacious mark on the same church.",
+        time: "21:00",
+        title: "In the evening, glance at today’s photos",
+        body: "Of each burst, the sharpest shot is kept and blurry ones are set aside. Tap any photo to change that, and add a line if you like.",
+        shot: "visit",
+        alt: "Photo picking screen: five of nine photos kept, with a note below",
+      },
+      {
+        time: "Home",
+        title: "The whole trip is already in order",
+        body: "Route, photos, notes and the stories you heard, by time, on one page. Share it with friends as a long image.",
+        shot: "trip",
+        alt: "Trip page: a route map, then day one with photos and a note",
       },
     ],
-    nowPlaying: "Now playing",
-    phoneTitleTop: "A century-long gamble",
-    phoneTitleBottom: "of ruin and rebirth",
-    phoneSubtitle: "St. Peter's Basilica",
-    phoneImageAlt: "St. Peter's Basilica tour",
   },
-  exploreNearby: {
-    over: "Feature 03 · Explore Nearby",
-    h2: "Explore what's around you",
-    body: "Before you open the map, look at what's within reach. By distance and theme, Lorescape lists every nearby corner worth a stop — and every one has a story of its own.",
-    checks: [
-      "Filter by distance — see only places you can walk to",
-      "Multiple themes, each with its own stories",
-      "Save the places you want to visit and return anytime",
-    ],
-    chips: ["Nature", "Heritage", "Sacred Sites", "City Landmarks"],
-    imageAlt: "Park trail",
-  },
-  journeyJournal: {
-    no: "Feature 04",
-    h2: "Your journey, bound into a journal automatically",
-    lede: "Every stop is quietly written into a travel journal that's yours.",
-    stats: [
-      { num: "I", lab: "Auto Journal", caption: "Auto-written", body: "Finish a story and a memorable entry is saved for you automatically." },
-      { num: "II", lab: "Trips", caption: "Filed by trip", body: "Your records along the way are organized into neat, separate trips." },
-      { num: "III", lab: "Timeline", caption: "Along a timeline", body: "Look back along a timeline and revisit any corner you've walked, anytime." },
+  ease: {
+    h2: "Things you don’t have to do",
+    items: [
+      {
+        title: "Set up a trip",
+        body: "Record your first place and the trip begins. After three days with nothing new, it ends.",
+      },
+      {
+        title: "Type place names",
+        body: "Places near you are listed by location. Picked the wrong one? Change it anytime.",
+      },
+      {
+        title: "Remember every stop",
+        body: "Pick photos from your album later. They’re grouped by when you took them, so you just check the ones you want.",
+      },
     ],
   },
-  videoDemo: {
-    caption: "See how Lorescape turns the view in front of you into a story worth hearing.",
-    ariaLabel: "Lorescape app demo video",
+  stories: {
+    h2: "Stand in front of it and hear how it came to be",
+    body: [
+      "Every story draws on public sources such as Wikipedia, and the sources are listed.",
+      "When there’s nothing reliable to go on, the app tells you there’s no story here yet. It won’t make one up.",
+    ],
+    place: "St. Peter’s Basilica, Vatican City",
+    imageAlt: "The front of St. Peter’s Basilica at dusk",
+    lines: [
+      "St. Peter’s is the largest church in the world.",
+      "Yet it isn’t the pope’s cathedral.",
+      "That one stands across the city: the Archbasilica of St. John Lateran.",
+    ],
+    placesLabel: "Read a few first",
   },
-  trust: {
-    no: "Grounded in fact",
-    h2: "Is what the AI says true?",
-    lede:
-      "Every story is grounded in Wikipedia and comes with source links — not invented by AI. Every detail you hear traces back to a source you can check.",
-    proof: "Every story cites its Wikipedia source",
+  privacy: {
+    h2: "Your photos are yours",
+    items: [
+      {
+        title: "Not signed in? It stays on your phone",
+        body: "Places, photos and notes are kept on the device and never uploaded.",
+      },
+      {
+        title: "Backup starts when you sign in",
+        body: "Only the photos you keep are backed up. They’re compressed first, and location data is stripped from the files.",
+      },
+      {
+        title: "Only you can open it",
+        body: "Backups can be read by your account alone. By default photos wait for Wi-Fi, so they won’t use roaming data.",
+      },
+    ],
+    link: "Read the full privacy policy",
   },
   pricing: {
-    no: "Plans",
-    h2: "Try 7 days free, subscribe if you love it",
-    lede: "Every paid plan includes a 7-day free trial. Cancel anytime.",
-    trialBadge: "7-day free trial",
-    recommendedBadge: "Recommended",
+    h2: "Recording your trips is free",
     plans: [
       {
         name: "Free",
         price: "NT$0",
         period: "",
-        desc: "One AI tour a day",
-        trial: false,
-        recommended: false,
+        desc: "Unlimited places, photos, notes and sharing, plus one story a day.",
       },
       {
         name: "Weekly",
         price: "NT$33",
         period: "/ week",
-        desc: "Unlimited AI tours",
-        trial: false,
-        recommended: false,
+        desc: "Unlimited stories. Just right for one trip.",
       },
       {
         name: "Monthly",
         price: "NT$150",
         period: "/ month",
-        desc: "Unlimited AI tours",
-        trial: true,
-        recommended: false,
+        desc: "Unlimited stories.",
       },
       {
         name: "Yearly",
         price: "NT$660",
         period: "/ year",
-        desc: "Best value — about 4.4 months of monthly",
-        trial: true,
-        recommended: true,
+        desc: "Unlimited stories, about NT$55 a month.",
       },
     ],
-    note: "Prices vary by region and store. Cancel anytime in the App Store or Google Play.",
+    note: "Prices shown are for Taiwan. Your store shows the price in your region. Subscriptions renew automatically and can be canceled anytime in the App Store or Google Play.",
   },
   finalCTA: {
-    over: "Begin your first story",
-    h2Top: "The city is a book.",
-    h2Bottom: "Start reading.",
-    body: "Listen as you walk. Every stop becomes a story worth keeping.",
-    imageAlt: "Agra Fort",
+    h2: "Where to next?",
+    body: "Install it now. Open it when you get there.",
+    imageAlt: "The road leading to the gate of Agra Fort",
   },
   footer: {
-    tag: "Warm paper × literary serif × terracotta accents — designed for every story along the way.",
+    tag: "Record it on the road. Look back at home.",
     colProduct: "Product",
-    colCompany: "Company",
+    colPlaces: "Place stories",
+    colAbout: "About",
     contact: "Contact",
-    colLegal: "Legal",
     privacy: "Privacy Policy",
     terms: "Terms of Use",
     credits: "Image Credits",
-    copyright: "© 2026 Lorescape. All rights reserved.",
-    version: "Field Notes · v1.0",
+    copyright: "© 2026 Lorescape",
   },
   metadata: {
-    title: "Lorescape — AI Audio Tour Guide App That Tells Every Place's Story",
-    description: "An AI audio tour guide that follows you anywhere. Lorescape writes the origins, legends, and history of the place in front of you into a story worth reading — and reads it aloud as you walk.",
-    keywords: ["audio tour guide app", "AI tour guide", "audio guide app", "travel storyteller", "self-guided tour", "local stories", "cultural travel", "Lorescape"],
-    ogTitle: "Lorescape — Let every place tell its story",
-    ogDescription: "Your AI travel storyteller, with a story ready for every place you visit.",
+    title: "Lorescape | Travel Journal App with Photos, Notes and Audio Guides",
+    description:
+      "Lorescape is a free travel journal app. Tap once, take a photo, and the place is recorded. Sort photos and add notes later, and hear an AI audio guide wherever you are.",
+    keywords: [
+      "travel journal app",
+      "travel diary app",
+      "trip journal",
+      "travel log app",
+      "audio tour guide app",
+      "AI tour guide",
+      "self-guided tour",
+      "Lorescape",
+    ],
+    ogTitle: "Lorescape: next time you head out, start here",
+    ogDescription:
+      "Tap once when you get somewhere, take a photo, and it’s recorded. Sort the rest when you’re home.",
   },
   story: {
-    eyebrow: "A daily story from Lorescape",
-    continueCta: "Want the full story? Download the app — a new one every day.",
-    notFoundTitle: "This story is still on its way",
+    eyebrow: "Lorescape place stories",
+    continueCta:
+      "Get Lorescape to hear stories wherever you go, and keep a record of the trip.",
+    notFoundTitle: "We couldn’t find this story",
     notFoundBody:
-      "We couldn't find this one, but there's a new story every day. " +
-      "Download Lorescape and hear the history of any place you visit.",
+      "There’s no story at this address. Get Lorescape and hear how the places you visit came to be.",
   },
 };
 
