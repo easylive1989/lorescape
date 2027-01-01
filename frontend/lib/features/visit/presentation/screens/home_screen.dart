@@ -166,7 +166,11 @@ class _HomeBar extends StatelessWidget {
                     textStyle: textStyle?.copyWith(fontSize: 20),
                   ),
                   icon: const Icon(Icons.photo_camera_outlined, size: 26),
-                  label: Text('visit.record_here'.tr()),
+                  // 英文較長，窄螢幕縮小字級，不折行。
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('visit.record_here'.tr()),
+                  ),
                 ),
               ),
               const SizedBox(width: 10),

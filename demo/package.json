@@ -6,8 +6,9 @@
   "license": "UNLICENSED",
   "private": true,
   "dependencies": {
+    "@fontsource/figtree": "^6.0.1",
+    "@fontsource/noto-sans-tc": "^6.0.2",
     "@remotion/cli": "4.0.448",
-    "@remotion/google-fonts": "^4.0.448",
     "@remotion/tailwind-v4": "4.0.448",
     "react": "19.2.3",
     "react-dom": "19.2.3",

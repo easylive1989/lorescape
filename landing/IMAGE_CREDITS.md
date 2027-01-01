@@ -15,4 +15,5 @@ if these images remain in use.
 Each file was downscaled and re-compressed for web delivery from the original
 high-resolution Commons upload. The forest path and temple photos also appear,
 cropped, inside the App screenshots in `public/images/app/` and in
-`public/images/og-*.jpg`.
+`public/images/og-*.jpg`, in the promo videos in `public/videos/` (with
+St. Peter's Basilica), and in the store screenshots in `marketing/screenshots/`.

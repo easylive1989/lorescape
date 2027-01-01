@@ -53,6 +53,16 @@ import {
   BROWN,
   CORAL as RETRO_CORAL,
 } from "./retro";
+import {
+  LIME,
+  NIGHT,
+  TRAVEL_FONT,
+  TravelBackground,
+  TravelCards,
+  TravelDevice,
+  travelFrameAspect,
+  travelRects,
+} from "./travel";
 
 type FrameComp = React.ComponentType<{
   src: string;
@@ -255,6 +265,50 @@ function Caption({
   // Scale typography off the *shorter* dimension so landscape layouts don't
   // produce headlines so tall they overlap the device frame.
   const unit = Math.min(cW, cH);
+
+  // Travel: two-line headline, second line in the accent colour, one sub line.
+  if (slide.style === "travel") {
+    const color = slide.onDark ? "#FFFFFF" : NIGHT;
+    const scriptText = pickText(slide.scriptPhrase, locale);
+    const size = unit * 0.112 * (slide.headlineScale ?? 1);
+    const big: React.CSSProperties = {
+      fontFamily: TRAVEL_FONT,
+      fontSize: size,
+      fontWeight: 700,
+      lineHeight: 1.18,
+      letterSpacing: "-0.02em",
+    };
+    return (
+      <div style={{ textAlign: "left", position: "relative", width: "100%" }}>
+        <EditableText
+          value={pickText(slide.headline, locale)}
+          editable={editable}
+          multiline
+          onChange={edit?.onHeadlineChange}
+          onFocus={onFocus}
+          placeholder="Headline goes here"
+          style={{ ...big, color }}
+        />
+        {scriptText ? <div style={{ ...big, color: slide.scriptColor || LIME }}>{scriptText}</div> : null}
+        <EditableText
+          value={pickText(slide.label, locale)}
+          editable={editable}
+          onChange={edit?.onLabelChange}
+          onFocus={onFocus}
+          placeholder="Sub line"
+          style={{
+            fontFamily: TRAVEL_FONT,
+            fontSize: unit * 0.04,
+            fontWeight: 500,
+            lineHeight: 1.4,
+            marginTop: unit * 0.022,
+            color,
+            opacity: 0.82,
+          }}
+        />
+      </div>
+    );
+  }
 
   // Retro rubberhose: chunky Cooper headline (dark brown) with ONE word/phrase
   // colorized in coral on its own line, underlined by a hand-drawn squiggle.
@@ -568,6 +622,10 @@ function rectFor(
 function getSlideGeometry(slide: Slide, device: Device, orientation: Orientation) {
   const { cW, cH } = getCanvas(device, orientation);
   const { Comp: Frame, widthFn, smallWidthFn } = getFrameForDevice(device, orientation);
+  if (slide.style === "travel") {
+    const defaults: LayoutRects = travelRects(slide, device, orientation, cW, cH);
+    return { cW, cH, Frame, frameAspect: travelFrameAspect(device), defaults };
+  }
   const frameAspect = getFrameAspect(device, orientation);
   const fwFrac = widthFn(cW, cH);
   const fwSmallFrac = smallWidthFn(cW, cH);
@@ -839,6 +897,8 @@ function SlideBackground({
   appName?: string;
   index?: number;
 }) {
+  if (slide.style === "travel") return <TravelBackground slide={slide} cW={cW} cH={cH} />;
+
   // Retro rubberhose: warm flat block + paper grain (multiply) + ink doodles +
   // mascot + chunky lowercase wordmark.
   if (slide.style === "retro") {
@@ -951,6 +1011,64 @@ function FeatureGraphicCanvas({
   editable?: boolean;
   edit?: EditHandlers;
 }) {
+  if (slide.style === "travel") {
+    const cH = cW * (500 / 1024);
+    const phone = resolveScreenshot(slide.screenshot, locale);
+    const phoneW = cW * 0.245;
+    return (
+      <div style={{ width: "100%", height: "100%", position: "relative", overflow: "hidden" }}>
+        <TravelBackground slide={slide} cW={cW} cH={cH} />
+        <div
+          style={{
+            position: "absolute",
+            left: cW * 0.69,
+            top: cH * 0.13,
+            width: phoneW,
+            height: phoneW / travelFrameAspect("iphone"),
+            transform: "rotate(5deg)",
+          }}
+        >
+          <TravelDevice src={phone} device="iphone" statusDark={slide.statusDark} hideEmpty />
+        </div>
+        <div
+          style={{
+            position: "absolute",
+            left: cW * 0.06,
+            top: cH * 0.12,
+            fontFamily: TRAVEL_FONT,
+            color: "#fff",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: cW * 0.014, fontSize: cW * 0.034, fontWeight: 600 }}>
+            {appIcon ? (
+              <img
+                src={img(appIcon)}
+                alt=""
+                draggable={false}
+                style={{ width: cW * 0.052, height: cW * 0.052, borderRadius: cW * 0.012 }}
+              />
+            ) : null}
+            {appName}
+          </div>
+          <EditableText
+            value={pickText(slide.headline, locale)}
+            editable={editable}
+            multiline
+            onChange={edit?.onHeadlineChange}
+            placeholder="Your tagline."
+            style={{
+              fontSize: cW * 0.078,
+              fontWeight: 700,
+              lineHeight: 1.15,
+              letterSpacing: "-0.02em",
+              marginTop: cW * 0.016,
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
+
   // Warm retro variant: cream paper banner with Cooper wordmark, coral tagline
   // and the rubberhose mascot — matches the retro screenshot deck.
   if (slide.style === "retro") {
@@ -1215,7 +1333,11 @@ function SlideElements({
       ? (p: { src: string; alt?: string; style?: React.CSSProperties; hideEmpty?: boolean }) => (
           <RetroPhone {...p} aspect={frameAspect} />
         )
-      : Frame;
+      : slide.style === "travel"
+        ? (p: { src: string; hideEmpty?: boolean }) => (
+            <TravelDevice {...p} device={device} statusDark={slide.statusDark} />
+          )
+        : Frame;
   const inverted = !!slide.inverted;
   const captionRect = rectFor("caption", slide, defaults);
   const deviceRect = rectFor("device", slide, defaults);
@@ -1284,7 +1406,7 @@ function SlideElements({
     // rotation is set; warm two-stack drop-shadow per slide bg.
     const rotation = saved?.rotation ?? (id === "device" ? slide.tilt ?? 0 : 0);
     const shadowFilter =
-      slide.bgColor && id === "device"
+      slide.bgColor && slide.style !== "travel" && id === "device"
         ? `drop-shadow(0 ${cW * 0.028}px ${cW * 0.046}px rgba(${slide.shadowRgba || "8,12,30,0.5"})) drop-shadow(0 ${cW * 0.005}px ${cW * 0.011}px rgba(0,0,0,0.18))`
         : undefined;
     const zIndex = saved?.zIndex ?? (id === "deviceSecondary" ? 2 : 3);
@@ -1390,6 +1512,7 @@ function SlideElements({
 
   return (
     <>
+      {slide.cards ? <TravelCards slide={slide} cW={cW} screenX={screenX} /> : null}
       {secondaryRect &&
         renderDevice(
           "deviceSecondary",

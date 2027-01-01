@@ -20,7 +20,7 @@ Lorescape 是旅遊紀錄 App：旅途中記下地點、拍照，事後挑照片
 | `data/metrics/` | 累積的每日產品數據 CSV（一個來源一檔），由 lorescape-metrics skill 寫入 |
 | `research/` | 一次性的市場／定價研究報告（Markdown）：定價方案、營收天花板與地板估算、付費趨勢、競品案例。屬決策依據，不是產線資產，寫完就放著不再維護 |
 | `docs/` | 專案文件（子資料夾見下表） |
-| `demo/` | Remotion 專案：30 秒 App 介紹影片（UI 皆為 code mockup） |
+| `demo/` | Remotion 專案：官網首頁的 27 秒宣傳影片（中英、橫式與直式），畫面用 App 實際截圖 |
 | `BACKLOG.md` | 專案工作項：features（F1…）與 tasks（T1…）；epic 見檔內「Epic」段 |
 | `SCHEDULE.md` | 例行工作行程表（每日／每週一／每月 1 號）；開工用 `/lorescape-scheduler` 讀取執行，dashboard 亦解析顯示 |
 | `MARKETING.md` | 行銷設定：ICP、value prop、定價、品牌語氣、競品、品牌定位框架 |
