@@ -6,6 +6,34 @@
 
 ---
 
+## ISSUE-009 — 改版後首次發佈，Android 與 iOS 都建置失敗
+
+- **發生日**：2027-01-01（`deploy-app.yml` run 53075273318）
+- **影響**：新版上架。兩個平台都停在建置，沒有上傳，也沒有影響線上版本
+
+### 現象
+
+1. Android 掛在 `:app:checkReleaseAarMetadata`：10 個 androidx 套件（CameraX
+   1.6.2、core 1.18.0、activity 1.13.0 等）要求 Android Gradle Plugin 8.9.1
+   以上，專案是 8.7.3。
+2. iOS 掛在簽章：找不到有效的 `iOS Distribution` 憑證，
+   `Instant Explore` 與 `Instant Explore ShareExtension AppStore` 兩個描述檔在
+   2026-09-07 過期。
+
+### 原因
+
+- **Android**：改版加入的相機套件帶進較新的 androidx。CI 只跑格式與單元測試，
+  不編譯原生專案，所以合併前沒有發現。
+- **iOS**：發佈憑證一年一換，上次發佈是 2026-08-24，過期後沒有再建置過。
+
+### 當下處理
+
+- AGP 升到 8.9.1；新增 `build-app.yml`，PR 改到 `frontend/` 時兩個平台都實際
+  建置一次。
+- iOS 憑證與描述檔由 Paul 重新產生，更新 GitHub secrets。
+
+---
+
 ## ISSUE-008 — Flutter 升 3.44.2 後 TestFlight 上傳卡兩小時，且 Apple 判定建置失敗
 
 - **發生日**：2026-08-24（`deploy-app.yml` run 32686336935）
