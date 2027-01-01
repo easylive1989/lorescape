@@ -1,0 +1,231 @@
+// ignore_for_file: avoid_print
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:context_app/app/config/lorescape_tokens.dart';
+import 'package:context_app/app/config/theme_config.dart';
+import 'package:context_app/features/explore/domain/models/place_location.dart';
+import 'package:context_app/features/explore/domain/models/place_photo.dart';
+import 'package:context_app/features/explore/providers.dart';
+import 'package:context_app/features/journey/domain/models/journey_entry.dart';
+import 'package:context_app/features/journey/domain/models/saved_place.dart';
+import 'package:context_app/features/journey/domain/services/place_coords_resolver.dart';
+import 'package:context_app/features/journey/providers.dart';
+import 'package:context_app/features/narration/domain/services/tts_service.dart';
+import 'package:context_app/features/narration/presentation/screens/narration_screen.dart';
+import 'package:context_app/features/narration/providers.dart';
+import 'package:context_app/features/settings/domain/models/language.dart';
+import 'package:context_app/features/trip/providers.dart';
+import 'package:context_app/features/visit/presentation/screens/footprints_screen.dart';
+import 'package:context_app/features/visit/presentation/screens/home_screen.dart';
+import 'package:context_app/features/visit/presentation/screens/record_screen.dart';
+import 'package:context_app/features/visit/presentation/screens/trip_record_screen.dart';
+import 'package:context_app/features/visit/presentation/screens/visit_screen.dart';
+import 'package:context_app/features/visit/providers.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../test/fakes/fake_camera_session.dart';
+import '../test/fakes/fake_device_services.dart';
+import '../test/fakes/fake_location_service.dart';
+import '../test/fakes/fake_places_repository.dart';
+import '../test/fakes/fake_tts_service.dart';
+import '../test/fakes/fake_visit_photo_store.dart';
+import '../test/fakes/in_memory_journey_repository.dart';
+import '../test/fakes/in_memory_trip_repository.dart';
+import '../test/fakes/in_memory_visit_repository.dart';
+import '../test/helpers/fake_map_style.dart';
+import '../test/helpers/test_data.dart';
+import '../test/helpers/visit_test_data.dart';
+
+const img = '/home/claude/dz/img';
+final env = Platform.environment;
+final zh = env['L'] != 'en';
+final dark = env['DARK'] == '1';
+
+class _Loader extends AssetLoader {
+  const _Loader();
+  @override
+  Future<Map<String, dynamic>?> load(String path, Locale locale) async =>
+      jsonDecode(File('assets/translations/${zh ? 'zh-TW' : 'en'}.json').readAsStringSync()) as Map<String, dynamic>;
+}
+
+class _Camera extends FakeCameraSession {
+  @override
+  Future<String> takePhoto() async => '$img/${const ['t4', 't6', 't1'][shots++ % 3]}.jpg';
+  @override
+  Widget buildPreview() => Image.file(File('$img/t1.jpg'), fit: BoxFit.cover, width: double.infinity, height: double.infinity);
+}
+
+class _Store extends FakeVisitPhotoStore {
+  final Map<String, String> src = {};
+  @override
+  Future<void> import(String photoId, String sourcePath) async => src[photoId] = sourcePath;
+  @override
+  Future<File?> localFile(String photoId) async => File(src[photoId] ?? '$img/t4.jpg');
+  @override
+  Future<File?> fileFor(photo) async =>
+      File('$img/${RegExp(r'^[tp]\d$|^rome$|^agra$').hasMatch(photo.id) ? photo.id : photo.id.startsWith('rome') ? 'rome' : photo.id.startsWith('india') ? 'agra' : 't4'}.jpg');
+}
+
+class _Tts extends FakeTtsService {
+  final c = StreamController<TtsProgress>.broadcast();
+  @override
+  Stream<TtsProgress> get onProgress => c.stream;
+}
+
+class _NoCoords implements PlaceCoordsResolver {
+  @override
+  Future<Map<String, PlaceLocation>> resolve(Set<String> qids) async => const {};
+}
+
+void main() {
+  final tag = '${zh ? 'zh' : 'en'}-${dark ? 'dark' : 'light'}';
+  Future<void> settle(WidgetTester t) async {
+    for (var i = 0; i < 9; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await t.pump(const Duration(milliseconds: 300));
+    }
+  }
+
+  testWidgets('shots', (tester) async {
+    final w = double.parse(env['W'] ?? '390'), h = double.parse(env['H'] ?? '844'), pr = double.parse(env['PR'] ?? '3');
+    final top = double.parse(env['TOP'] ?? '47'), bottom = double.parse(env['BOTTOM'] ?? '20');
+    tester.view.physicalSize = Size(w * pr, h * pr);
+    tester.view.devicePixelRatio = pr;
+    tester.view.padding = FakeViewPadding(top: top * pr, bottom: bottom * pr);
+    await tester.runAsync(() async {
+      SharedPreferences.setMockInitialValues({'current_trip_id': 't'});
+      await EasyLocalization.ensureInitialized();
+      Future<void> font(String f, String p) async =>
+          (FontLoader(f)..addFont(Future.value(ByteData.sublistView(File(p).readAsBytesSync())))).load();
+      String gf(String h) => Directory('/tmp/gf').listSync().map((e) => e.path).firstWhere((p) => p.contains('/$h'));
+      final reg = gf('17d9b1bf'), med = gf('95f8eb75'), semi = gf('90328712'), bold = gf('3232510c');
+      for (final (n, p) in [('regular', reg), ('500', med), ('600', semi), ('700', bold)]) {
+        await font('NotoSansTC_$n', p);
+      }
+      for (final (n, h) in [('regular', '8423cfac'), ('500', '8c9862af'), ('600', '7a1bba78'), ('700', 'e18bc396')]) {
+        await font('Figtree_$n', gf(h));
+      }
+      await font('MaterialIcons', '/home/claude/sdk/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+      await font('cjk', reg);
+      await font('cjkB', bold);
+    });
+    String s(String a, String b) => zh ? a : b;
+    final now = DateTime.now();
+    DateTime at(int ago, int h, int m) => DateTime(now.year, now.month, now.day - ago, h, m);
+    final visits = InMemoryVisitRepository(), trips = InMemoryTripRepository(), journeys = InMemoryJourneyRepository();
+    final temple = buildPlace(id: 'wiki:1', name: s('朝聖宮', 'Chaosheng Temple'), address: s('台中市外埔區', 'Taichung'),
+        photos: const [PlacePhoto(url: 'file://$img/t1.jpg', width: 1200, height: 1500, attributions: [])], latitude: 25.0002);
+    final body = s(
+      '先別急著進門，抬頭看屋頂。那些龍、人物和花鳥，不是畫上去的，是一片一片貼出來的。這門手藝叫剪黏。早年的匠師把碗盤剪成小片，拼成龍鱗、衣袖和花瓣。',
+      "Before you go in, look up at the roof. The dragons, figures and flowers aren't painted. They were set in place, piece by piece. The craft is called jiannian. Craftsmen once cut up bowls and plates, then pieced them into scales, sleeves and petals.");
+    final content = buildNarrationContent(language: zh ? Language.traditionalChinese : Language.english, text: body);
+    final title = s('屋頂上的龍是碗盤做的', 'The dragons made of dinner plates');
+    await trips.save(buildTrip(id: 't', name: s('山線兩天一夜', 'Two days in the hills'), startDate: at(1, 0, 0), createdAt: at(1, 9, 0)));
+    await trips.save(buildTrip(id: 'r', name: s('羅馬五天', 'Five days in Rome'), startDate: at(110, 0, 0), endDate: at(106, 0, 0), createdAt: at(110, 9, 0)));
+    await trips.save(buildTrip(id: 'a', name: s('北印度', 'North India'), startDate: at(400, 0, 0), endDate: at(390, 0, 0), createdAt: at(400, 9, 0)));
+    await visits.save(buildVisit(id: 'v0', tripId: 'r', name: s('聖彼得大殿', 'St. Peter’s Basilica'), visitedAt: at(108, 9, 0), location: const PlaceLocation(latitude: 41.902, longitude: 12.453), photos: [buildPhoto('rome')], photosReviewed: true));
+    await visits.save(buildVisit(id: 'va', tripId: 'a', name: s('阿格拉堡', 'Agra Fort'), visitedAt: at(395, 9, 0), location: const PlaceLocation(latitude: 27.18, longitude: 78.02), photos: [buildPhoto('agra')], photosReviewed: true));
+    for (final (i, (n, d, lat, lng)) in [(s('圓形競技場', 'Colosseum'), 109, 41.89, 12.492), (s('特雷維噴泉', 'Trevi Fountain'), 109, 41.9009, 12.4833), (s('萬神殿', 'Pantheon'), 107, 41.8986, 12.4769)].indexed) {
+      await visits.save(buildVisit(id: 'vr$i', tripId: 'r', name: n, visitedAt: at(d, 10 + i, 0), location: PlaceLocation(latitude: lat, longitude: lng), photos: [for (var k = 0; k < 7; k++) buildPhoto('rome$i$k')], photosReviewed: true));
+    }
+    for (final (i, (n, lat, lng)) in [(s('泰姬瑪哈陵', 'Taj Mahal'), 27.175, 78.042), (s('琥珀堡', 'Amber Fort'), 26.985, 75.851), (s('胡馬雍陵', 'Humayun’s Tomb'), 28.593, 77.25)].indexed) {
+      await visits.save(buildVisit(id: 'vi$i', tripId: 'a', name: n, visitedAt: at(394 - i, 10, 0), location: PlaceLocation(latitude: lat, longitude: lng), photos: [for (var k = 0; k < 9; k++) buildPhoto('india$i$k')], photosReviewed: true));
+    }
+    final note = s('騎車經過，被屋頂上的龍叫停。整座廟只有我們和一個在掃地的阿伯，他說下午的光最好看。',
+        'We were riding past when the dragons on the roof made us stop. Just us and an old man sweeping. He said the light is best in the afternoon.');
+    await visits.save(buildVisit(id: 'v1', tripId: 't', placeId: 'wiki:1', name: temple.name, visitedAt: at(1, 14, 20), note: note, photosReviewed: true,
+        location: const PlaceLocation(latitude: 24.332, longitude: 120.66),
+        photos: [buildPhoto('t4'), buildPhoto('t1'), buildPhoto('t6'), buildPhoto('t7'), buildPhoto('t9'), buildPhoto('t3', kept: false), buildPhoto('t2', kept: false), buildPhoto('t8', kept: false), buildPhoto('t5', kept: false)]));
+    await visits.save(buildVisit(id: 'v2', tripId: 't', name: s('老街', 'Old street'), visitedAt: at(0, 9, 10), note: s('沒拍照，忙著吃。', 'No photos. Too busy eating.'), location: const PlaceLocation(latitude: 24.34, longitude: 120.67)));
+    await visits.save(buildVisit(id: 'v3', tripId: 't', name: s('林間步道', 'Forest trail'), visitedAt: at(0, 11, 15), photosReviewed: true, location: const PlaceLocation(latitude: 24.35, longitude: 120.69),
+        photos: [buildPhoto('p2'), buildPhoto('p1'), buildPhoto('p4'), buildPhoto('p3')]));
+    await journeys.save(JourneyEntry(id: 'j', place: SavedPlace(id: 'wiki:1', name: temple.name, address: temple.address, imageUrl: null), narrationContent: content,
+        storyHook: buildStoryHook(title: title), createdAt: at(1, 14, 30), updatedAt: at(1, 14, 30), language: zh ? Language.traditionalChinese : Language.english, tripId: 't'));
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
+      GoRoute(path: '/trips', builder: (_, _) => const FootprintsScreen()),
+      GoRoute(path: '/record', builder: (_, _) => const RecordScreen()),
+      GoRoute(path: '/visit/:id', builder: (_, x) => VisitScreen(key: ValueKey(x.pathParameters['id']), visitId: x.pathParameters['id']!)),
+      GoRoute(path: '/trip/:id', builder: (_, x) => TripRecordScreen(tripId: x.pathParameters['id']!)),
+      GoRoute(path: '/player', builder: (_, _) => NarrationScreen(place: temple, narrationContent: content, storyTitle: title, autoPlay: true)),
+    ]);
+    final tts = _Tts();
+    final key = GlobalKey();
+    await tester.pumpWidget(EasyLocalization(
+      supportedLocales: [zh ? const Locale('zh', 'TW') : const Locale('en')], path: 'x',
+      startLocale: zh ? const Locale('zh', 'TW') : const Locale('en'), assetLoader: const _Loader(),
+      child: ProviderScope(overrides: [
+        ...fakeMapStyleOverrides(),
+        visitRepositoryProvider.overrideWithValue(visits), tripRepositoryProvider.overrideWithValue(trips), journeyRepositoryProvider.overrideWithValue(journeys),
+        visitPhotoStoreProvider.overrideWithValue(_Store()), visitPhotoRemoteProvider.overrideWithValue(null), photoAnalyzerProvider.overrideWithValue(FakePhotoAnalyzer()),
+        cameraSessionFactoryProvider.overrideWithValue(_Camera.new), locationServiceProvider.overrideWithValue(FakeLocationService()),
+        placesRepositoryProvider.overrideWithValue(FakePlacesRepository(nearbyPlaces: [temple])),
+        networkMonitorProvider.overrideWithValue(FakeNetworkMonitor()), placeCoordsResolverProvider.overrideWithValue(_NoCoords()), ttsServiceProvider.overrideWithValue(tts),
+      ], child: RepaintBoundary(key: key, child: Builder(builder: (c) => MaterialApp.router(
+        debugShowCheckedModeBanner: false, locale: c.locale, supportedLocales: c.supportedLocales, localizationsDelegates: c.localizationDelegates,
+        theme: buildLorescapeTheme(tokens: dark ? LorescapeTokens.dark : LorescapeTokens.light, brightness: dark ? Brightness.dark : Brightness.light).copyWith(platform: env['AND'] == '1' ? TargetPlatform.android : TargetPlatform.iOS),
+        routerConfig: router,
+      )))),
+    ));
+    Future<void> shot(String n) async {
+      await settle(tester);
+      InlineSpan fix(InlineSpan x) => x is TextSpan
+          ? TextSpan(text: x.text, recognizer: x.recognizer, children: x.children?.map(fix).toList(),
+              style: x.style?.fontFamily == 'MaterialIcons' ? x.style : (x.style ?? const TextStyle()).copyWith(fontFamily: x.style?.fontFamily ?? ((x.style?.fontWeight?.value ?? 400) >= 600 ? 'cjkB' : 'cjk'), fontFamilyFallback: [...?x.style?.fontFamilyFallback, (x.style?.fontWeight?.value ?? 400) >= 600 ? 'cjkB' : 'cjk']))
+          : x;
+      void walk(RenderObject o) { if (o is RenderParagraph) o.text = fix(o.text); o.visitChildren(walk); }
+      walk(tester.binding.renderViews.first);
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.runAsync(() async {
+        final i = await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage(pixelRatio: double.parse(env['PR'] ?? '3'));
+        final d = await i.toByteData(format: ui.ImageByteFormat.png);
+        File('${env['OUT']}/$tag-$n.png').writeAsBytesSync(d!.buffer.asUint8List());
+      });
+      print('SHOT $tag $n');
+    }
+    await settle(tester);
+    await settle(tester);
+    await settle(tester);
+    await shot('home');
+    router.push('/trips');
+    await shot('trips');
+    router.go('/');
+    router.push('/visit/v1');
+    await shot('visit');
+    router.go('/');
+    router.push('/trip/t');
+    await shot('trip');
+    if (env['VIDEO'] != '1') {
+      await tester.drag(find.byType(CustomScrollView).last, Offset(0, -double.parse(env['DRAG'] ?? '470')));
+      await shot('trip2');
+    }
+    router.go('/');
+    router.push('/player');
+    await settle(tester);
+    final full = content.text;
+    final cuts = env['VIDEO'] == '1' ? [s('先別急', 'Before'), s('那些龍', 'The dragons'), s('這門手藝', 'The craft')] : [s('那些龍', 'The dragons')];
+    for (final (i, c) in cuts.indexed) {
+      tts.c.add(TtsProgress(text: full, currentPosition: full.indexOf(c) + 3, totalLength: full.length, currentWord: ''));
+      await shot(cuts.length == 1 ? 'story' : 'story$i');
+    }
+    router.go('/');
+    router.push('/record');
+    await settle(tester);
+    if (env['VIDEO'] == '1') await shot('camera0');
+    await tester.tap(find.byKey(const Key('shutter')));
+    await settle(tester);
+    if (env['VIDEO'] == '1') await shot('camera1');
+    await tester.tap(find.byKey(const Key('shutter')));
+    await shot('camera');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
+}

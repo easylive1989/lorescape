@@ -14,6 +14,7 @@ export interface Dict {
     screenAlt: string;
   };
   /// 一天的時間軸。`shot` 對應 public/images/app/<locale>/<shot>-<theme>.webp。
+  video: { label: string; alt: string; play: string; pause: string };
   day: {
     h2: string;
     steps: {
@@ -80,6 +81,12 @@ const zh: Dict = {
     lede: "Lorescape 是旅遊紀錄 App。到一個地方，按一下、拍照，就記好了。照片和心得，回家再慢慢整理。",
     note: "免費，不用先註冊",
     screenAlt: "Lorescape 首頁：兩天一夜旅程的照片和時間軸",
+  },
+  video: {
+    label: "宣傳影片",
+    alt: "Lorescape 怎麼用：到了拍一張就記好，好奇就聽一段來歷，晚上照片已經挑好，回到家整趟都排好了",
+    play: "播放影片",
+    pause: "暫停影片",
   },
   day: {
     h2: "出門一天，它怎麼幫你記",
@@ -245,6 +252,12 @@ const en: Dict = {
     note: "Free, no sign-up needed",
     screenAlt:
       "Lorescape home screen: photos and a timeline from a two-day trip",
+  },
+  video: {
+    label: "Promo video",
+    alt: "How Lorescape works: take one photo to record a place, hear its story if you’re curious, find the sharp shots already picked in the evening, and the whole trip in order back home",
+    play: "Play video",
+    pause: "Pause video",
   },
   day: {
     h2: "How it keeps up with your day",

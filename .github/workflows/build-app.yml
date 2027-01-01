@@ -1,0 +1,73 @@
+name: Build App
+
+# PR 改到 frontend/ 時，兩個平台都實際建置一次（不簽章、不上傳）。
+# 單元測試不會編譯原生專案，套件升級造成的 Gradle / Xcode 錯誤只有
+# 建置才看得到（2027-01-01 發佈時才發現，見 ISSUES.md）。
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/build-app.yml"
+
+concurrency:
+  group: build-app-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: frontend
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "zulu"
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.2"
+          channel: "stable"
+      - run: flutter pub get
+      # 沒有正式金鑰時 build.gradle.kts 會改用 debug 簽章
+      - run: flutter build appbundle --release
+
+  ios:
+    name: iOS Build
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: frontend
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: "26.0"
+      - name: Download iOS platform
+        # runner 偶爾會連不上 simulator 服務（exit 70），重試即可
+        run: |
+          for i in 1 2 3; do
+            xcodebuild -downloadPlatform iOS && exit 0
+            sleep 20
+          done
+          exit 1
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.2"
+          channel: "stable"
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign

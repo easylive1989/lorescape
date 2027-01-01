@@ -20,7 +20,7 @@ Lorescape 是旅遊紀錄 App：旅途中記下地點、拍照，事後挑照片
 | `data/metrics/` | 累積的每日產品數據 CSV（一個來源一檔），由 lorescape-metrics skill 寫入 |
 | `research/` | 一次性的市場／定價研究報告（Markdown）：定價方案、營收天花板與地板估算、付費趨勢、競品案例。屬決策依據，不是產線資產，寫完就放著不再維護 |
 | `docs/` | 專案文件（子資料夾見下表） |
-| `demo/` | Remotion 專案：30 秒 App 介紹影片（UI 皆為 code mockup） |
+| `demo/` | Remotion 專案：官網首頁的 27 秒宣傳影片（中英、橫式與直式），畫面用 App 實際截圖 |
 | `BACKLOG.md` | 專案工作項：features（F1…）與 tasks（T1…）；epic 見檔內「Epic」段 |
 | `SCHEDULE.md` | 例行工作行程表（每日／每週一／每月 1 號）；開工用 `/lorescape-scheduler` 讀取執行，dashboard 亦解析顯示 |
 | `MARKETING.md` | 行銷設定：ICP、value prop、定價、品牌語氣、競品、品牌定位框架 |
@@ -74,7 +74,7 @@ Lorescape 是旅遊紀錄 App：旅途中記下地點、拍照，事後挑照片
   套件），backend 不再依賴這兩塊。
 - 依賴用 uv 管理；測試 `uv run pytest`。
 - 部署：GitHub Actions `deploy-backend.yml`（手動觸發）→ VPS docker compose。
-  其他 workflow：`ci.yml`、`deploy-app.yml`（App 上架）、
+  其他 workflow：`ci.yml`、`build-app.yml`（PR 改到 `frontend/` 時實際建置兩個平台）、`deploy-app.yml`（App 上架）、
   `deploy-landing.yml`（master 上的 `landing/` 有改才自動部署，無排程）、
   `deploy-story.yml`（視覺小說，手動觸發）。`publisher/` 已不部署（見下）。
 

@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "appName": "Lorescape",
   "themeId": "warm-editorial",
-  "connectedCanvas": false,
+  "connectedCanvas": true,
   "locales": [
     "zh-Hant",
     "en"
@@ -14,821 +14,1135 @@
   "slidesByDevice": {
     "iphone": [
       {
-        "id": "ls_hero",
-        "style": "retro",
-        "layout": "device-bottom",
-        "label": {},
+        "id": "iphone-hero",
+        "style": "travel",
+        "layout": "hero",
         "headline": {
-          "zh-Hant": "讓每一處風景",
-          "en": "Every place\nhas"
+          "zh-Hant": "這趟旅行，",
+          "en": "Remember"
         },
         "scriptPhrase": {
-          "zh-Hant": "開口說故事",
-          "en": "a story"
+          "zh-Hant": "每一站都記得",
+          "en": "every stop"
         },
-        "screenshot": "/screenshots/lorescape/iphone-home.png",
-        "bgColor": "#F4E6CC",
-        "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 0,
-        "shadowRgba": "92,58,30,0.30",
-        "mascot": {
-          "color": "#F2BB46",
-          "x": 0,
-          "y": 0.58,
-          "size": 0.3
+        "label": {
+          "zh-Hant": "地點、照片、心得，放在同一條時間軸",
+          "en": "Places, photos and notes on one timeline"
+        },
+        "screenshot": "/screenshots/lorescape/iphone-{locale}-home.webp",
+        "bgColor": "linear-gradient(#1d4a9c 0%, #3f74c4 46%, #6b9add 100%)",
+        "onDark": true,
+        "cutout": {
+          "src": "/photos/temple-cut.webp",
+          "x": -0.375,
+          "bottom": 0.0,
+          "width": 1.75
         }
       },
       {
-        "id": "ls_story_angles",
-        "style": "retro",
-        "layout": "device-bottom",
-        "label": {},
+        "id": "iphone-camera",
+        "style": "travel",
+        "layout": "device-top",
         "headline": {
-          "zh-Hant": "同一個地方",
-          "en": "One place,"
+          "zh-Hant": "到了，",
+          "en": "One photo"
         },
         "scriptPhrase": {
-          "zh-Hant": "不只一個故事",
-          "en": "many stories"
+          "zh-Hant": "拍一張就記好",
+          "en": "saves the place"
         },
-        "screenshot": "/screenshots/lorescape/iphone-hooks.png",
-        "bgColor": "#F2BB46",
+        "label": {
+          "zh-Hant": "地名會自己找好",
+          "en": "The name fills itself in"
+        },
+        "screenshot": "/screenshots/lorescape/iphone-{locale}-camera.webp",
+        "bgColor": "#d9f06b",
         "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 2,
-        "shadowRgba": "120,80,20,0.28",
-        "mascot": {
-          "color": "#F2B07A",
-          "x": 0.7,
-          "y": 0.56,
-          "size": 0.3,
-          "flip": true
-        }
+        "scriptColor": "#3b3fa6"
       },
       {
-        "id": "ls_reader",
-        "style": "retro",
-        "layout": "device-bottom",
-        "label": {},
+        "id": "iphone-pick",
+        "style": "travel",
+        "layout": "no-device",
         "headline": {
-          "zh-Hant": "聽 AI 為你",
-          "en": "Hear the AI"
+          "zh-Hant": "清楚的，",
+          "en": "Sharp shots,"
         },
         "scriptPhrase": {
-          "zh-Hant": "娓娓道來",
-          "en": "tell the tale"
+          "zh-Hant": "已經幫你挑好",
+          "en": "already picked"
         },
-        "screenshot": "/screenshots/lorescape/iphone-reader.png",
-        "bgColor": "#F3A6B7",
-        "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 0,
-        "shadowRgba": "120,40,60,0.28",
-        "mascot": {
-          "color": "#E08767",
-          "x": 0,
-          "y": 0.58,
-          "size": 0.3
-        }
+        "label": {
+          "zh-Hant": "連拍和拍糊的先放一邊",
+          "en": "Repeats and blurry ones are set aside"
+        },
+        "screenshot": "",
+        "bgColor": "#3b3fa6",
+        "onDark": true,
+        "cards": [
+          {
+            "src": "/photos/t4.webp",
+            "x": 0.07,
+            "y": 0.5186,
+            "size": 0.272,
+            "height": 0.43,
+            "checked": true
+          },
+          {
+            "src": "/photos/t1.webp",
+            "x": 0.364,
+            "y": 0.5186,
+            "size": 0.272,
+            "height": 0.43,
+            "checked": true
+          },
+          {
+            "src": "/photos/t6.webp",
+            "x": 0.658,
+            "y": 0.5186,
+            "size": 0.272,
+            "height": 0.43,
+            "checked": true
+          },
+          {
+            "src": "/photos/t7.webp",
+            "x": 0.07,
+            "y": 0.9706,
+            "size": 0.272,
+            "height": 0.43,
+            "checked": true
+          },
+          {
+            "src": "/photos/t5.webp",
+            "x": 0.364,
+            "y": 0.9706,
+            "size": 0.272,
+            "height": 0.43,
+            "checked": true
+          },
+          {
+            "src": "/photos/t3.webp",
+            "x": 0.658,
+            "y": 0.9706,
+            "size": 0.272,
+            "height": 0.43,
+            "dim": true
+          },
+          {
+            "src": "/photos/t2.webp",
+            "x": 0.07,
+            "y": 1.4226,
+            "size": 0.272,
+            "height": 0.43,
+            "dim": true
+          },
+          {
+            "src": "/photos/t8.webp",
+            "x": 0.364,
+            "y": 1.4226,
+            "size": 0.272,
+            "height": 0.43,
+            "dim": true
+          },
+          {
+            "src": "/photos/t9.webp",
+            "x": 0.658,
+            "y": 1.4226,
+            "size": 0.272,
+            "height": 0.43,
+            "checked": true
+          },
+          {
+            "src": "/photos/forest.webp",
+            "x": 0.76,
+            "y": 1.8627,
+            "size": 0.32,
+            "rotation": 7,
+            "zIndex": 6
+          }
+        ]
       },
       {
-        "id": "ls_explore",
-        "style": "retro",
+        "id": "iphone-trip",
+        "style": "travel",
         "layout": "device-bottom",
-        "label": {},
         "headline": {
-          "zh-Hant": "發現方圓內",
-          "en": "Discover what's"
+          "zh-Hant": "回到家，",
+          "en": "Back home,"
         },
         "scriptPhrase": {
-          "zh-Hant": "身邊的風景",
-          "en": "around you"
+          "zh-Hant": "整趟都排好了",
+          "en": "all in order"
         },
-        "screenshot": "/screenshots/lorescape/iphone-map.png",
-        "bgColor": "#BFD9B6",
+        "label": {
+          "zh-Hant": "照片和心得照時間放好",
+          "en": "Photos and notes, sorted by time"
+        },
+        "screenshot": "/screenshots/lorescape/iphone-{locale}-trip2.webp",
+        "statusDark": true,
+        "bgColor": "#dedff6",
         "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": -2,
-        "shadowRgba": "60,90,50,0.28",
-        "mascot": {
-          "color": "#F2BB46",
-          "x": 0.7,
-          "y": 0.56,
-          "size": 0.3,
-          "flip": true
-        }
+        "scriptColor": "#3b3fa6"
       },
       {
-        "id": "ls_history",
-        "style": "retro",
-        "layout": "device-bottom",
-        "label": {},
+        "id": "iphone-story",
+        "style": "travel",
+        "layout": "device-top",
         "headline": {
-          "zh-Hant": "走過的地方",
-          "en": "Every place"
+          "zh-Hant": "好奇來歷，",
+          "en": "Curious?"
         },
         "scriptPhrase": {
-          "zh-Hant": "自動成冊",
-          "en": "becomes a journal"
+          "zh-Hant": "就聽一段",
+          "en": "Hear its story"
         },
-        "screenshot": "/screenshots/lorescape/iphone-history.png",
-        "bgColor": "#F4E6CC",
-        "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 0,
-        "shadowRgba": "92,58,30,0.30",
-        "mascot": {
-          "color": "#F2B07A",
-          "x": 0,
-          "y": 0.58,
-          "size": 0.3
-        }
-      }
-    ],
-    "android": [
-      {
-        "id": "ls_a_hero",
-        "style": "retro",
-        "layout": "device-bottom",
-        "label": {},
-        "headline": {
-          "zh-Hant": "讓每一處風景",
-          "en": "Every place\nhas"
+        "label": {
+          "zh-Hant": "以公開資料為本，直接唸給你聽",
+          "en": "Drawn from public sources, read aloud"
         },
-        "scriptPhrase": {
-          "zh-Hant": "開口說故事",
-          "en": "a story"
+        "screenshot": "/screenshots/lorescape/iphone-{locale}-story.webp",
+        "bgColor": "#12122a",
+        "onDark": true,
+        "inverted": true,
+        "cutout": {
+          "src": "/photos/temple-cut.webp",
+          "x": -0.5,
+          "bottom": 0.18,
+          "width": 2,
+          "filter": "brightness(.42) saturate(.8)"
         },
-        "screenshot": "/screenshots/lorescape/android-home.png",
-        "bgColor": "#F4E6CC",
-        "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 0,
-        "shadowRgba": "92,58,30,0.30",
-        "mascot": {
-          "color": "#F2BB46",
-          "x": 0,
-          "y": 0.58,
-          "size": 0.3
-        }
+        "shade": "linear-gradient(rgba(18,18,42,.1) 45%, #12122a 78%)"
       },
       {
-        "id": "ls_story_angles",
-        "style": "retro",
+        "id": "iphone-trips",
+        "style": "travel",
         "layout": "device-bottom",
-        "label": {},
         "headline": {
-          "zh-Hant": "同一個地方",
-          "en": "One place,"
+          "zh-Hant": "走過的地方，",
+          "en": "Everywhere"
         },
         "scriptPhrase": {
-          "zh-Hant": "不只一個故事",
-          "en": "many stories"
+          "zh-Hant": "都在地圖上",
+          "en": "you have been"
         },
-        "screenshot": "/screenshots/lorescape/android-hooks.png",
-        "bgColor": "#F2BB46",
-        "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 2,
-        "shadowRgba": "120,80,20,0.28",
-        "mascot": {
-          "color": "#F2B07A",
-          "x": 0.7,
-          "y": 0.56,
-          "size": 0.3,
-          "flip": true
-        }
-      },
-      {
-        "id": "ls_a_reader",
-        "style": "retro",
-        "layout": "device-bottom",
-        "label": {},
-        "headline": {
-          "zh-Hant": "聽 AI 為你",
-          "en": "Hear the AI"
+        "label": {
+          "zh-Hant": "點一下，回到那段旅程",
+          "en": "Tap to go back to any trip"
         },
-        "scriptPhrase": {
-          "zh-Hant": "娓娓道來",
-          "en": "tell the tale"
-        },
-        "screenshot": "/screenshots/lorescape/android-reader.png",
-        "bgColor": "#F3A6B7",
-        "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 0,
-        "shadowRgba": "120,40,60,0.28",
-        "mascot": {
-          "color": "#E08767",
-          "x": 0,
-          "y": 0.58,
-          "size": 0.3
-        }
-      },
-      {
-        "id": "ls_a_explore",
-        "style": "retro",
-        "layout": "device-bottom",
-        "label": {},
-        "headline": {
-          "zh-Hant": "發現方圓內",
-          "en": "Discover what's"
-        },
-        "scriptPhrase": {
-          "zh-Hant": "身邊的風景",
-          "en": "around you"
-        },
-        "screenshot": "/screenshots/lorescape/android-map.png",
-        "bgColor": "#BFD9B6",
-        "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": -2,
-        "shadowRgba": "60,90,50,0.28",
-        "mascot": {
-          "color": "#F2BB46",
-          "x": 0.7,
-          "y": 0.56,
-          "size": 0.3,
-          "flip": true
-        }
-      },
-      {
-        "id": "ls_a_history",
-        "style": "retro",
-        "layout": "device-bottom",
-        "label": {},
-        "headline": {
-          "zh-Hant": "走過的地方",
-          "en": "Every place"
-        },
-        "scriptPhrase": {
-          "zh-Hant": "自動成冊",
-          "en": "becomes a journal"
-        },
-        "screenshot": "/screenshots/lorescape/android-history.png",
-        "bgColor": "#F4E6CC",
-        "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 0,
-        "shadowRgba": "92,58,30,0.30",
-        "mascot": {
-          "color": "#F2B07A",
-          "x": 0,
-          "y": 0.58,
-          "size": 0.3
+        "screenshot": "/screenshots/lorescape/iphone-{locale}-trips.webp",
+        "statusDark": true,
+        "bgColor": "linear-gradient(#2c2a63 0%, #7a5a9a 45%, #e39a86 100%)",
+        "onDark": true,
+        "cutout": {
+          "src": "/photos/stpeters-cut.webp",
+          "x": -0.41875000000000007,
+          "bottom": 0,
+          "width": 1.8375000000000001
         }
       }
     ],
     "ipad": [
       {
-        "id": "ipad_ls_hero",
-        "style": "retro",
-        "layout": "device-bottom",
-        "label": {},
+        "id": "ipad-hero",
+        "style": "travel",
+        "layout": "hero",
         "headline": {
-          "zh-Hant": "讓每一處風景",
-          "en": "Every place\nhas"
+          "zh-Hant": "這趟旅行，",
+          "en": "Remember"
         },
         "scriptPhrase": {
-          "zh-Hant": "開口說故事",
-          "en": "a story"
+          "zh-Hant": "每一站都記得",
+          "en": "every stop"
         },
-        "screenshot": "/screenshots/lorescape/ipad-home.png",
-        "bgColor": "#F4E6CC",
-        "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 0,
-        "shadowRgba": "92,58,30,0.30",
-        "mascot": {
-          "color": "#F2BB46",
-          "x": 0,
-          "y": 0.58,
-          "size": 0.3
+        "label": {
+          "zh-Hant": "地點、照片、心得，放在同一條時間軸",
+          "en": "Places, photos and notes on one timeline"
+        },
+        "screenshot": "/screenshots/lorescape/ipad-{locale}-home.webp",
+        "bgColor": "linear-gradient(#1d4a9c 0%, #3f74c4 46%, #6b9add 100%)",
+        "onDark": true,
+        "cutout": {
+          "src": "/photos/temple-cut.webp",
+          "x": -0.22499999999999998,
+          "bottom": -0.3,
+          "width": 1.45
         }
       },
       {
-        "id": "ipad_ls_story_angles",
-        "style": "retro",
-        "layout": "device-bottom",
-        "label": {},
+        "id": "ipad-camera",
+        "style": "travel",
+        "layout": "device-top",
         "headline": {
-          "zh-Hant": "同一個地方",
-          "en": "One place,"
+          "zh-Hant": "到了，",
+          "en": "One photo"
         },
         "scriptPhrase": {
-          "zh-Hant": "不只一個故事",
-          "en": "many stories"
+          "zh-Hant": "拍一張就記好",
+          "en": "saves the place"
         },
-        "screenshot": "/screenshots/lorescape/ipad-hooks.png",
-        "bgColor": "#F2BB46",
+        "label": {
+          "zh-Hant": "地名會自己找好",
+          "en": "The name fills itself in"
+        },
+        "screenshot": "/screenshots/lorescape/ipad-{locale}-camera.webp",
+        "bgColor": "#d9f06b",
         "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 2,
-        "shadowRgba": "120,80,20,0.28",
-        "mascot": {
-          "color": "#F2B07A",
-          "x": 0.7,
-          "y": 0.56,
-          "size": 0.3,
-          "flip": true
+        "scriptColor": "#3b3fa6"
+      },
+      {
+        "id": "ipad-pick",
+        "style": "travel",
+        "layout": "no-device",
+        "headline": {
+          "zh-Hant": "清楚的，",
+          "en": "Sharp shots,"
+        },
+        "scriptPhrase": {
+          "zh-Hant": "已經幫你挑好",
+          "en": "already picked"
+        },
+        "label": {
+          "zh-Hant": "連拍和拍糊的先放一邊",
+          "en": "Repeats and blurry ones are set aside"
+        },
+        "screenshot": "",
+        "bgColor": "#3b3fa6",
+        "onDark": true,
+        "cards": [
+          {
+            "src": "/photos/t4.webp",
+            "x": 0.1118,
+            "y": 0.4767,
+            "size": 0.2441,
+            "height": 0.2656,
+            "checked": true
+          },
+          {
+            "src": "/photos/t1.webp",
+            "x": 0.378,
+            "y": 0.4767,
+            "size": 0.2441,
+            "height": 0.2656,
+            "checked": true
+          },
+          {
+            "src": "/photos/t6.webp",
+            "x": 0.6441,
+            "y": 0.4767,
+            "size": 0.2441,
+            "height": 0.2656,
+            "checked": true
+          },
+          {
+            "src": "/photos/t7.webp",
+            "x": 0.1118,
+            "y": 0.7642,
+            "size": 0.2441,
+            "height": 0.2656,
+            "checked": true
+          },
+          {
+            "src": "/photos/t5.webp",
+            "x": 0.378,
+            "y": 0.7642,
+            "size": 0.2441,
+            "height": 0.2656,
+            "checked": true
+          },
+          {
+            "src": "/photos/t3.webp",
+            "x": 0.6441,
+            "y": 0.7642,
+            "size": 0.2441,
+            "height": 0.2656,
+            "dim": true
+          },
+          {
+            "src": "/photos/t2.webp",
+            "x": 0.1118,
+            "y": 1.0518,
+            "size": 0.2441,
+            "height": 0.2656,
+            "dim": true
+          },
+          {
+            "src": "/photos/t8.webp",
+            "x": 0.378,
+            "y": 1.0518,
+            "size": 0.2441,
+            "height": 0.2656,
+            "dim": true
+          },
+          {
+            "src": "/photos/t9.webp",
+            "x": 0.6441,
+            "y": 1.0518,
+            "size": 0.2441,
+            "height": 0.2656,
+            "checked": true
+          }
+        ]
+      },
+      {
+        "id": "ipad-trip",
+        "style": "travel",
+        "layout": "device-bottom",
+        "headline": {
+          "zh-Hant": "回到家，",
+          "en": "Back home,"
+        },
+        "scriptPhrase": {
+          "zh-Hant": "整趟都排好了",
+          "en": "all in order"
+        },
+        "label": {
+          "zh-Hant": "照片和心得照時間放好",
+          "en": "Photos and notes, sorted by time"
+        },
+        "screenshot": "/screenshots/lorescape/ipad-{locale}-trip2.webp",
+        "statusDark": true,
+        "bgColor": "#dedff6",
+        "onDark": false,
+        "scriptColor": "#3b3fa6"
+      },
+      {
+        "id": "ipad-story",
+        "style": "travel",
+        "layout": "device-top",
+        "headline": {
+          "zh-Hant": "好奇來歷，",
+          "en": "Curious?"
+        },
+        "scriptPhrase": {
+          "zh-Hant": "就聽一段",
+          "en": "Hear its story"
+        },
+        "label": {
+          "zh-Hant": "以公開資料為本，直接唸給你聽",
+          "en": "Drawn from public sources, read aloud"
+        },
+        "screenshot": "/screenshots/lorescape/ipad-{locale}-story.webp",
+        "bgColor": "#12122a",
+        "onDark": true,
+        "inverted": true,
+        "cutout": {
+          "src": "/photos/temple-cut.webp",
+          "x": -0.5,
+          "bottom": 0.18,
+          "width": 2,
+          "filter": "brightness(.42) saturate(.8)"
+        },
+        "shade": "linear-gradient(rgba(18,18,42,.1) 45%, #12122a 78%)"
+      },
+      {
+        "id": "ipad-trips",
+        "style": "travel",
+        "layout": "device-bottom",
+        "headline": {
+          "zh-Hant": "走過的地方，",
+          "en": "Everywhere"
+        },
+        "scriptPhrase": {
+          "zh-Hant": "都在地圖上",
+          "en": "you have been"
+        },
+        "label": {
+          "zh-Hant": "點一下，回到那段旅程",
+          "en": "Tap to go back to any trip"
+        },
+        "screenshot": "/screenshots/lorescape/ipad-{locale}-trips.webp",
+        "statusDark": true,
+        "bgColor": "linear-gradient(#2c2a63 0%, #7a5a9a 45%, #e39a86 100%)",
+        "onDark": true,
+        "cutout": {
+          "src": "/photos/stpeters-cut.webp",
+          "x": -0.26125,
+          "bottom": -0.16,
+          "width": 1.5225
+        }
+      }
+    ],
+    "android": [
+      {
+        "id": "android-hero",
+        "style": "travel",
+        "layout": "hero",
+        "headline": {
+          "zh-Hant": "這趟旅行，",
+          "en": "Remember"
+        },
+        "scriptPhrase": {
+          "zh-Hant": "每一站都記得",
+          "en": "every stop"
+        },
+        "label": {
+          "zh-Hant": "地點、照片、心得，放在同一條時間軸",
+          "en": "Places, photos and notes on one timeline"
+        },
+        "screenshot": "/screenshots/lorescape/android-{locale}-home.webp",
+        "bgColor": "linear-gradient(#1d4a9c 0%, #3f74c4 46%, #6b9add 100%)",
+        "onDark": true,
+        "cutout": {
+          "src": "/photos/temple-cut.webp",
+          "x": -0.22499999999999998,
+          "bottom": 0.0,
+          "width": 1.45
         }
       },
       {
-        "id": "ipad_ls_reader",
-        "style": "retro",
-        "layout": "device-bottom",
-        "label": {},
+        "id": "android-camera",
+        "style": "travel",
+        "layout": "device-top",
         "headline": {
-          "zh-Hant": "聽 AI 為你",
-          "en": "Hear the AI"
+          "zh-Hant": "到了，",
+          "en": "One photo"
         },
         "scriptPhrase": {
-          "zh-Hant": "娓娓道來",
-          "en": "tell the tale"
+          "zh-Hant": "拍一張就記好",
+          "en": "saves the place"
         },
-        "screenshot": "/screenshots/lorescape/ipad-reader.png",
-        "bgColor": "#F3A6B7",
+        "label": {
+          "zh-Hant": "地名會自己找好",
+          "en": "The name fills itself in"
+        },
+        "screenshot": "/screenshots/lorescape/android-{locale}-camera.webp",
+        "bgColor": "#d9f06b",
         "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 0,
-        "shadowRgba": "120,40,60,0.28",
-        "mascot": {
-          "color": "#E08767",
-          "x": 0,
-          "y": 0.58,
-          "size": 0.3
-        }
+        "scriptColor": "#3b3fa6"
       },
       {
-        "id": "ipad_ls_explore",
-        "style": "retro",
-        "layout": "device-bottom",
-        "label": {},
+        "id": "android-pick",
+        "style": "travel",
+        "layout": "no-device",
         "headline": {
-          "zh-Hant": "發現方圓內",
-          "en": "Discover what's"
+          "zh-Hant": "清楚的，",
+          "en": "Sharp shots,"
         },
         "scriptPhrase": {
-          "zh-Hant": "身邊的風景",
-          "en": "around you"
+          "zh-Hant": "已經幫你挑好",
+          "en": "already picked"
         },
-        "screenshot": "/screenshots/lorescape/ipad-map.png",
-        "bgColor": "#BFD9B6",
-        "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": -2,
-        "shadowRgba": "60,90,50,0.28",
-        "mascot": {
-          "color": "#F2BB46",
-          "x": 0.7,
-          "y": 0.56,
-          "size": 0.3,
-          "flip": true
-        }
+        "label": {
+          "zh-Hant": "連拍和拍糊的先放一邊",
+          "en": "Repeats and blurry ones are set aside"
+        },
+        "screenshot": "",
+        "bgColor": "#3b3fa6",
+        "onDark": true,
+        "cards": [
+          {
+            "src": "/photos/t4.webp",
+            "x": 0.07,
+            "y": 0.4989,
+            "size": 0.272,
+            "height": 0.4026,
+            "checked": true
+          },
+          {
+            "src": "/photos/t1.webp",
+            "x": 0.364,
+            "y": 0.4989,
+            "size": 0.272,
+            "height": 0.4026,
+            "checked": true
+          },
+          {
+            "src": "/photos/t6.webp",
+            "x": 0.658,
+            "y": 0.4989,
+            "size": 0.272,
+            "height": 0.4026,
+            "checked": true
+          },
+          {
+            "src": "/photos/t7.webp",
+            "x": 0.07,
+            "y": 0.9234,
+            "size": 0.272,
+            "height": 0.4026,
+            "checked": true
+          },
+          {
+            "src": "/photos/t5.webp",
+            "x": 0.364,
+            "y": 0.9234,
+            "size": 0.272,
+            "height": 0.4026,
+            "checked": true
+          },
+          {
+            "src": "/photos/t3.webp",
+            "x": 0.658,
+            "y": 0.9234,
+            "size": 0.272,
+            "height": 0.4026,
+            "dim": true
+          },
+          {
+            "src": "/photos/t2.webp",
+            "x": 0.07,
+            "y": 1.348,
+            "size": 0.272,
+            "height": 0.4026,
+            "dim": true
+          },
+          {
+            "src": "/photos/t8.webp",
+            "x": 0.364,
+            "y": 1.348,
+            "size": 0.272,
+            "height": 0.4026,
+            "dim": true
+          },
+          {
+            "src": "/photos/t9.webp",
+            "x": 0.658,
+            "y": 1.348,
+            "size": 0.272,
+            "height": 0.4026,
+            "checked": true
+          }
+        ]
       },
       {
-        "id": "ipad_ls_history",
-        "style": "retro",
+        "id": "android-trip",
+        "style": "travel",
         "layout": "device-bottom",
-        "label": {},
         "headline": {
-          "zh-Hant": "走過的地方",
-          "en": "Every place"
+          "zh-Hant": "回到家，",
+          "en": "Back home,"
         },
         "scriptPhrase": {
-          "zh-Hant": "自動成冊",
-          "en": "becomes a journal"
+          "zh-Hant": "整趟都排好了",
+          "en": "all in order"
         },
-        "screenshot": "/screenshots/lorescape/ipad-history.png",
-        "bgColor": "#F4E6CC",
+        "label": {
+          "zh-Hant": "照片和心得照時間放好",
+          "en": "Photos and notes, sorted by time"
+        },
+        "screenshot": "/screenshots/lorescape/android-{locale}-trip2.webp",
+        "statusDark": true,
+        "bgColor": "#dedff6",
         "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 0,
-        "shadowRgba": "92,58,30,0.30",
-        "mascot": {
-          "color": "#F2B07A",
-          "x": 0,
-          "y": 0.58,
-          "size": 0.3
+        "scriptColor": "#3b3fa6"
+      },
+      {
+        "id": "android-story",
+        "style": "travel",
+        "layout": "device-top",
+        "headline": {
+          "zh-Hant": "好奇來歷，",
+          "en": "Curious?"
+        },
+        "scriptPhrase": {
+          "zh-Hant": "就聽一段",
+          "en": "Hear its story"
+        },
+        "label": {
+          "zh-Hant": "以公開資料為本，直接唸給你聽",
+          "en": "Drawn from public sources, read aloud"
+        },
+        "screenshot": "/screenshots/lorescape/android-{locale}-story.webp",
+        "bgColor": "#12122a",
+        "onDark": true,
+        "inverted": true,
+        "cutout": {
+          "src": "/photos/temple-cut.webp",
+          "x": -0.5,
+          "bottom": 0.18,
+          "width": 2,
+          "filter": "brightness(.42) saturate(.8)"
+        },
+        "shade": "linear-gradient(rgba(18,18,42,.1) 45%, #12122a 78%)"
+      },
+      {
+        "id": "android-trips",
+        "style": "travel",
+        "layout": "device-bottom",
+        "headline": {
+          "zh-Hant": "走過的地方，",
+          "en": "Everywhere"
+        },
+        "scriptPhrase": {
+          "zh-Hant": "都在地圖上",
+          "en": "you have been"
+        },
+        "label": {
+          "zh-Hant": "點一下，回到那段旅程",
+          "en": "Tap to go back to any trip"
+        },
+        "screenshot": "/screenshots/lorescape/android-{locale}-trips.webp",
+        "statusDark": true,
+        "bgColor": "linear-gradient(#2c2a63 0%, #7a5a9a 45%, #e39a86 100%)",
+        "onDark": true,
+        "cutout": {
+          "src": "/photos/stpeters-cut.webp",
+          "x": -0.26125,
+          "bottom": 0,
+          "width": 1.5225
         }
       }
     ],
     "android-7": [
       {
-        "id": "ls_t7_hero",
-        "style": "retro",
+        "id": "android-7-hero",
+        "style": "travel",
         "layout": "hero",
-        "label": {
-          "zh-Hant": "每日故事",
-          "en": "DAILY STORIES"
-        },
         "headline": {
-          "zh-Hant": "讓每一處風景",
-          "en": "Every place\nhas"
+          "zh-Hant": "這趟旅行，",
+          "en": "Remember"
         },
         "scriptPhrase": {
-          "zh-Hant": "開口說它的故事",
-          "en": "a story"
+          "zh-Hant": "每一站都記得",
+          "en": "every stop"
         },
-        "screenshot": "/screenshots/lorescape/tab-home.png",
-        "bgColor": "#F4E6CC",
-        "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 0,
-        "shadowRgba": "92,58,30,0.30",
-        "mascot": {
-          "color": "#F2BB46",
-          "x": 0,
-          "y": 0.58,
-          "size": 0.3
+        "label": {
+          "zh-Hant": "地點、照片、心得，放在同一條時間軸",
+          "en": "Places, photos and notes on one timeline"
         },
-        "headlineScale": 1.18,
-        "transforms": {
-          "device": {
-            "x": 216,
-            "y": 700,
-            "width": 768,
-            "height": 1229
-          }
+        "screenshot": "/screenshots/lorescape/tab-{locale}-home.webp",
+        "bgColor": "linear-gradient(#1d4a9c 0%, #3f74c4 46%, #6b9add 100%)",
+        "onDark": true,
+        "cutout": {
+          "src": "/photos/temple-cut.webp",
+          "x": -0.22499999999999998,
+          "bottom": -0.1,
+          "width": 1.45
         }
       },
       {
-        "id": "ls_story_angles",
-        "style": "retro",
+        "id": "android-7-camera",
+        "style": "travel",
+        "layout": "device-top",
+        "headline": {
+          "zh-Hant": "到了，",
+          "en": "One photo"
+        },
+        "scriptPhrase": {
+          "zh-Hant": "拍一張就記好",
+          "en": "saves the place"
+        },
+        "label": {
+          "zh-Hant": "地名會自己找好",
+          "en": "The name fills itself in"
+        },
+        "screenshot": "/screenshots/lorescape/tab-{locale}-camera.webp",
+        "bgColor": "#d9f06b",
+        "onDark": false,
+        "scriptColor": "#3b3fa6"
+      },
+      {
+        "id": "android-7-pick",
+        "style": "travel",
+        "layout": "no-device",
+        "headline": {
+          "zh-Hant": "清楚的，",
+          "en": "Sharp shots,"
+        },
+        "scriptPhrase": {
+          "zh-Hant": "已經幫你挑好",
+          "en": "already picked"
+        },
+        "label": {
+          "zh-Hant": "連拍和拍糊的先放一邊",
+          "en": "Repeats and blurry ones are set aside"
+        },
+        "screenshot": "",
+        "bgColor": "#3b3fa6",
+        "onDark": true,
+        "cards": [
+          {
+            "src": "/photos/t4.webp",
+            "x": 0.07,
+            "y": 0.49,
+            "size": 0.272,
+            "height": 0.35,
+            "checked": true
+          },
+          {
+            "src": "/photos/t1.webp",
+            "x": 0.364,
+            "y": 0.49,
+            "size": 0.272,
+            "height": 0.35,
+            "checked": true
+          },
+          {
+            "src": "/photos/t6.webp",
+            "x": 0.658,
+            "y": 0.49,
+            "size": 0.272,
+            "height": 0.35,
+            "checked": true
+          },
+          {
+            "src": "/photos/t7.webp",
+            "x": 0.07,
+            "y": 0.862,
+            "size": 0.272,
+            "height": 0.35,
+            "checked": true
+          },
+          {
+            "src": "/photos/t5.webp",
+            "x": 0.364,
+            "y": 0.862,
+            "size": 0.272,
+            "height": 0.35,
+            "checked": true
+          },
+          {
+            "src": "/photos/t3.webp",
+            "x": 0.658,
+            "y": 0.862,
+            "size": 0.272,
+            "height": 0.35,
+            "dim": true
+          },
+          {
+            "src": "/photos/t2.webp",
+            "x": 0.07,
+            "y": 1.234,
+            "size": 0.272,
+            "height": 0.35,
+            "dim": true
+          },
+          {
+            "src": "/photos/t8.webp",
+            "x": 0.364,
+            "y": 1.234,
+            "size": 0.272,
+            "height": 0.35,
+            "dim": true
+          },
+          {
+            "src": "/photos/t9.webp",
+            "x": 0.658,
+            "y": 1.234,
+            "size": 0.272,
+            "height": 0.35,
+            "checked": true
+          }
+        ]
+      },
+      {
+        "id": "android-7-trip",
+        "style": "travel",
         "layout": "device-bottom",
-        "label": {
-          "zh-Hant": "完整版",
-          "en": "GO PREMIUM"
-        },
         "headline": {
-          "zh-Hant": "同一個地方",
-          "en": "One place,"
+          "zh-Hant": "回到家，",
+          "en": "Back home,"
         },
         "scriptPhrase": {
-          "zh-Hant": "不只一個故事可聽",
-          "en": "many stories to hear"
+          "zh-Hant": "整趟都排好了",
+          "en": "all in order"
         },
-        "screenshot": "/screenshots/lorescape/tab-hooks.png",
-        "bgColor": "#F2BB46",
+        "label": {
+          "zh-Hant": "照片和心得照時間放好",
+          "en": "Photos and notes, sorted by time"
+        },
+        "screenshot": "/screenshots/lorescape/tab-{locale}-trip2.webp",
+        "statusDark": true,
+        "bgColor": "#dedff6",
         "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 2,
-        "shadowRgba": "120,80,20,0.28",
-        "mascot": {
-          "color": "#F2B07A",
-          "x": 0.7,
-          "y": 0.56,
-          "size": 0.3,
-          "flip": true
-        },
-        "headlineScale": 1.12,
-        "transforms": {
-          "device": {
-            "x": 216,
-            "y": 700,
-            "width": 768,
-            "height": 1229
-          }
-        }
+        "scriptColor": "#3b3fa6"
       },
       {
-        "id": "ls_t7_reader",
-        "style": "retro",
+        "id": "android-7-story",
+        "style": "travel",
+        "layout": "device-top",
+        "headline": {
+          "zh-Hant": "好奇來歷，",
+          "en": "Curious?"
+        },
+        "scriptPhrase": {
+          "zh-Hant": "就聽一段",
+          "en": "Hear its story"
+        },
+        "label": {
+          "zh-Hant": "以公開資料為本，直接唸給你聽",
+          "en": "Drawn from public sources, read aloud"
+        },
+        "screenshot": "/screenshots/lorescape/tab-{locale}-story.webp",
+        "bgColor": "#12122a",
+        "onDark": true,
+        "inverted": true,
+        "cutout": {
+          "src": "/photos/temple-cut.webp",
+          "x": -0.5,
+          "bottom": 0.18,
+          "width": 2,
+          "filter": "brightness(.42) saturate(.8)"
+        },
+        "shade": "linear-gradient(rgba(18,18,42,.1) 45%, #12122a 78%)"
+      },
+      {
+        "id": "android-7-trips",
+        "style": "travel",
         "layout": "device-bottom",
-        "label": {
-          "zh-Hant": "AI 語音導覽",
-          "en": "AI NARRATION"
-        },
         "headline": {
-          "zh-Hant": "聽 AI 為你",
-          "en": "Hear the AI"
+          "zh-Hant": "走過的地方，",
+          "en": "Everywhere"
         },
         "scriptPhrase": {
-          "zh-Hant": "娓娓道來",
-          "en": "tell the tale"
+          "zh-Hant": "都在地圖上",
+          "en": "you have been"
         },
-        "screenshot": "/screenshots/lorescape/tab-reader.png",
-        "bgColor": "#F3A6B7",
-        "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 0,
-        "shadowRgba": "120,40,60,0.28",
-        "mascot": {
-          "color": "#E08767",
-          "x": 0,
-          "y": 0.58,
-          "size": 0.3
-        },
-        "headlineScale": 1.12,
-        "transforms": {
-          "device": {
-            "x": 216,
-            "y": 700,
-            "width": 768,
-            "height": 1229
-          }
-        }
-      },
-      {
-        "id": "ls_t7_explore",
-        "style": "retro",
-        "layout": "hero",
         "label": {
-          "zh-Hant": "在地探索",
-          "en": "NEARBY"
+          "zh-Hant": "點一下，回到那段旅程",
+          "en": "Tap to go back to any trip"
         },
-        "headline": {
-          "zh-Hant": "發現方圓之內",
-          "en": "Discover what's"
-        },
-        "scriptPhrase": {
-          "zh-Hant": "身邊的好風景",
-          "en": "around you"
-        },
-        "screenshot": "/screenshots/lorescape/tab-map.png",
-        "bgColor": "#BFD9B6",
-        "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": -2,
-        "shadowRgba": "60,90,50,0.28",
-        "mascot": {
-          "color": "#F2BB46",
-          "x": 0.7,
-          "y": 0.56,
-          "size": 0.3,
-          "flip": true
-        },
-        "headlineScale": 1.12,
-        "transforms": {
-          "device": {
-            "x": 216,
-            "y": 700,
-            "width": 768,
-            "height": 1229
-          }
-        }
-      },
-      {
-        "id": "ls_t7_history",
-        "style": "retro",
-        "layout": "device-bottom",
-        "label": {
-          "zh-Hant": "旅程足跡",
-          "en": "YOUR JOURNAL"
-        },
-        "headline": {
-          "zh-Hant": "走過的每一步",
-          "en": "Every step"
-        },
-        "scriptPhrase": {
-          "zh-Hant": "自動收進旅程冊",
-          "en": "becomes a journal"
-        },
-        "screenshot": "/screenshots/lorescape/tab-history.png",
-        "bgColor": "#F4E6CC",
-        "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 0,
-        "shadowRgba": "92,58,30,0.30",
-        "mascot": {
-          "color": "#F2B07A",
-          "x": 0,
-          "y": 0.58,
-          "size": 0.3
-        },
-        "headlineScale": 1.12,
-        "transforms": {
-          "device": {
-            "x": 216,
-            "y": 700,
-            "width": 768,
-            "height": 1229
-          }
+        "screenshot": "/screenshots/lorescape/tab-{locale}-trips.webp",
+        "statusDark": true,
+        "bgColor": "linear-gradient(#2c2a63 0%, #7a5a9a 45%, #e39a86 100%)",
+        "onDark": true,
+        "cutout": {
+          "src": "/photos/stpeters-cut.webp",
+          "x": -0.26125,
+          "bottom": 0,
+          "width": 1.5225
         }
       }
     ],
     "android-10": [
       {
-        "id": "a10_ls_t7_hero",
-        "style": "retro",
+        "id": "android-10-hero",
+        "style": "travel",
         "layout": "hero",
-        "label": {
-          "zh-Hant": "每日故事",
-          "en": "DAILY STORIES"
-        },
         "headline": {
-          "zh-Hant": "讓每一處風景",
-          "en": "Every place\nhas"
+          "zh-Hant": "這趟旅行，",
+          "en": "Remember"
         },
         "scriptPhrase": {
-          "zh-Hant": "開口說它的故事",
-          "en": "a story"
+          "zh-Hant": "每一站都記得",
+          "en": "every stop"
         },
-        "screenshot": "/screenshots/lorescape/tab-home.png",
-        "bgColor": "#F4E6CC",
-        "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 0,
-        "shadowRgba": "92,58,30,0.30",
-        "mascot": {
-          "color": "#F2BB46",
-          "x": 0,
-          "y": 0.58,
-          "size": 0.3
+        "label": {
+          "zh-Hant": "地點、照片、心得，放在同一條時間軸",
+          "en": "Places, photos and notes on one timeline"
         },
-        "headlineScale": 1.18,
-        "transforms": {
-          "device": {
-            "x": 288,
-            "y": 930,
-            "width": 1024,
-            "height": 1638
-          }
+        "screenshot": "/screenshots/lorescape/tab-{locale}-home.webp",
+        "bgColor": "linear-gradient(#1d4a9c 0%, #3f74c4 46%, #6b9add 100%)",
+        "onDark": true,
+        "cutout": {
+          "src": "/photos/temple-cut.webp",
+          "x": -0.22499999999999998,
+          "bottom": -0.1,
+          "width": 1.45
         }
       },
       {
-        "id": "a10_ls_story_angles",
-        "style": "retro",
+        "id": "android-10-camera",
+        "style": "travel",
+        "layout": "device-top",
+        "headline": {
+          "zh-Hant": "到了，",
+          "en": "One photo"
+        },
+        "scriptPhrase": {
+          "zh-Hant": "拍一張就記好",
+          "en": "saves the place"
+        },
+        "label": {
+          "zh-Hant": "地名會自己找好",
+          "en": "The name fills itself in"
+        },
+        "screenshot": "/screenshots/lorescape/tab-{locale}-camera.webp",
+        "bgColor": "#d9f06b",
+        "onDark": false,
+        "scriptColor": "#3b3fa6"
+      },
+      {
+        "id": "android-10-pick",
+        "style": "travel",
+        "layout": "no-device",
+        "headline": {
+          "zh-Hant": "清楚的，",
+          "en": "Sharp shots,"
+        },
+        "scriptPhrase": {
+          "zh-Hant": "已經幫你挑好",
+          "en": "already picked"
+        },
+        "label": {
+          "zh-Hant": "連拍和拍糊的先放一邊",
+          "en": "Repeats and blurry ones are set aside"
+        },
+        "screenshot": "",
+        "bgColor": "#3b3fa6",
+        "onDark": true,
+        "cards": [
+          {
+            "src": "/photos/t4.webp",
+            "x": 0.07,
+            "y": 0.49,
+            "size": 0.272,
+            "height": 0.35,
+            "checked": true
+          },
+          {
+            "src": "/photos/t1.webp",
+            "x": 0.364,
+            "y": 0.49,
+            "size": 0.272,
+            "height": 0.35,
+            "checked": true
+          },
+          {
+            "src": "/photos/t6.webp",
+            "x": 0.658,
+            "y": 0.49,
+            "size": 0.272,
+            "height": 0.35,
+            "checked": true
+          },
+          {
+            "src": "/photos/t7.webp",
+            "x": 0.07,
+            "y": 0.862,
+            "size": 0.272,
+            "height": 0.35,
+            "checked": true
+          },
+          {
+            "src": "/photos/t5.webp",
+            "x": 0.364,
+            "y": 0.862,
+            "size": 0.272,
+            "height": 0.35,
+            "checked": true
+          },
+          {
+            "src": "/photos/t3.webp",
+            "x": 0.658,
+            "y": 0.862,
+            "size": 0.272,
+            "height": 0.35,
+            "dim": true
+          },
+          {
+            "src": "/photos/t2.webp",
+            "x": 0.07,
+            "y": 1.234,
+            "size": 0.272,
+            "height": 0.35,
+            "dim": true
+          },
+          {
+            "src": "/photos/t8.webp",
+            "x": 0.364,
+            "y": 1.234,
+            "size": 0.272,
+            "height": 0.35,
+            "dim": true
+          },
+          {
+            "src": "/photos/t9.webp",
+            "x": 0.658,
+            "y": 1.234,
+            "size": 0.272,
+            "height": 0.35,
+            "checked": true
+          }
+        ]
+      },
+      {
+        "id": "android-10-trip",
+        "style": "travel",
         "layout": "device-bottom",
-        "label": {
-          "zh-Hant": "完整版",
-          "en": "GO PREMIUM"
-        },
         "headline": {
-          "zh-Hant": "同一個地方",
-          "en": "One place,"
+          "zh-Hant": "回到家，",
+          "en": "Back home,"
         },
         "scriptPhrase": {
-          "zh-Hant": "不只一個故事可聽",
-          "en": "many stories to hear"
+          "zh-Hant": "整趟都排好了",
+          "en": "all in order"
         },
-        "screenshot": "/screenshots/lorescape/tab-hooks.png",
-        "bgColor": "#F2BB46",
+        "label": {
+          "zh-Hant": "照片和心得照時間放好",
+          "en": "Photos and notes, sorted by time"
+        },
+        "screenshot": "/screenshots/lorescape/tab-{locale}-trip2.webp",
+        "statusDark": true,
+        "bgColor": "#dedff6",
         "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 2,
-        "shadowRgba": "120,80,20,0.28",
-        "mascot": {
-          "color": "#F2B07A",
-          "x": 0.7,
-          "y": 0.56,
-          "size": 0.3,
-          "flip": true
-        },
-        "headlineScale": 1.12,
-        "transforms": {
-          "device": {
-            "x": 288,
-            "y": 930,
-            "width": 1024,
-            "height": 1638
-          }
-        }
+        "scriptColor": "#3b3fa6"
       },
       {
-        "id": "a10_ls_t7_reader",
-        "style": "retro",
+        "id": "android-10-story",
+        "style": "travel",
+        "layout": "device-top",
+        "headline": {
+          "zh-Hant": "好奇來歷，",
+          "en": "Curious?"
+        },
+        "scriptPhrase": {
+          "zh-Hant": "就聽一段",
+          "en": "Hear its story"
+        },
+        "label": {
+          "zh-Hant": "以公開資料為本，直接唸給你聽",
+          "en": "Drawn from public sources, read aloud"
+        },
+        "screenshot": "/screenshots/lorescape/tab-{locale}-story.webp",
+        "bgColor": "#12122a",
+        "onDark": true,
+        "inverted": true,
+        "cutout": {
+          "src": "/photos/temple-cut.webp",
+          "x": -0.5,
+          "bottom": 0.18,
+          "width": 2,
+          "filter": "brightness(.42) saturate(.8)"
+        },
+        "shade": "linear-gradient(rgba(18,18,42,.1) 45%, #12122a 78%)"
+      },
+      {
+        "id": "android-10-trips",
+        "style": "travel",
         "layout": "device-bottom",
-        "label": {
-          "zh-Hant": "AI 語音導覽",
-          "en": "AI NARRATION"
-        },
         "headline": {
-          "zh-Hant": "聽 AI 為你",
-          "en": "Hear the AI"
+          "zh-Hant": "走過的地方，",
+          "en": "Everywhere"
         },
         "scriptPhrase": {
-          "zh-Hant": "娓娓道來",
-          "en": "tell the tale"
+          "zh-Hant": "都在地圖上",
+          "en": "you have been"
         },
-        "screenshot": "/screenshots/lorescape/tab-reader.png",
-        "bgColor": "#F3A6B7",
-        "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 0,
-        "shadowRgba": "120,40,60,0.28",
-        "mascot": {
-          "color": "#E08767",
-          "x": 0,
-          "y": 0.58,
-          "size": 0.3
-        },
-        "headlineScale": 1.12,
-        "transforms": {
-          "device": {
-            "x": 288,
-            "y": 930,
-            "width": 1024,
-            "height": 1638
-          }
-        }
-      },
-      {
-        "id": "a10_ls_t7_explore",
-        "style": "retro",
-        "layout": "hero",
         "label": {
-          "zh-Hant": "在地探索",
-          "en": "NEARBY"
+          "zh-Hant": "點一下，回到那段旅程",
+          "en": "Tap to go back to any trip"
         },
-        "headline": {
-          "zh-Hant": "發現方圓之內",
-          "en": "Discover what's"
-        },
-        "scriptPhrase": {
-          "zh-Hant": "身邊的好風景",
-          "en": "around you"
-        },
-        "screenshot": "/screenshots/lorescape/tab-map.png",
-        "bgColor": "#BFD9B6",
-        "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": -2,
-        "shadowRgba": "60,90,50,0.28",
-        "mascot": {
-          "color": "#F2BB46",
-          "x": 0.7,
-          "y": 0.56,
-          "size": 0.3,
-          "flip": true
-        },
-        "headlineScale": 1.12,
-        "transforms": {
-          "device": {
-            "x": 288,
-            "y": 930,
-            "width": 1024,
-            "height": 1638
-          }
-        }
-      },
-      {
-        "id": "a10_ls_t7_history",
-        "style": "retro",
-        "layout": "device-bottom",
-        "label": {
-          "zh-Hant": "旅程足跡",
-          "en": "YOUR JOURNAL"
-        },
-        "headline": {
-          "zh-Hant": "走過的每一步",
-          "en": "Every step"
-        },
-        "scriptPhrase": {
-          "zh-Hant": "自動收進旅程冊",
-          "en": "becomes a journal"
-        },
-        "screenshot": "/screenshots/lorescape/tab-history.png",
-        "bgColor": "#F4E6CC",
-        "onDark": false,
-        "scriptColor": "#E45A4A",
-        "tilt": 0,
-        "shadowRgba": "92,58,30,0.30",
-        "mascot": {
-          "color": "#F2B07A",
-          "x": 0,
-          "y": 0.58,
-          "size": 0.3
-        },
-        "headlineScale": 1.12,
-        "transforms": {
-          "device": {
-            "x": 288,
-            "y": 930,
-            "width": 1024,
-            "height": 1638
-          }
+        "screenshot": "/screenshots/lorescape/tab-{locale}-trips.webp",
+        "statusDark": true,
+        "bgColor": "linear-gradient(#2c2a63 0%, #7a5a9a 45%, #e39a86 100%)",
+        "onDark": true,
+        "cutout": {
+          "src": "/photos/stpeters-cut.webp",
+          "x": -0.26125,
+          "bottom": 0,
+          "width": 1.5225
         }
       }
     ],
     "feature-graphic": [
       {
-        "id": "ls_feature_graphic",
+        "id": "feature",
+        "style": "travel",
         "layout": "feature-graphic",
-        "label": {
-          "zh-Hant": "AI 語音導覽旅伴",
-          "en": "DISCOVER · LEARN · IMMERSE"
-        },
+        "label": {},
         "headline": {
-          "zh-Hant": "讓每一處風景，開口說它的故事",
-          "en": "Every place has a story to tell."
+          "zh-Hant": "每一站\n都記得",
+          "en": "Remember\nevery stop"
         },
-        "screenshot": "",
-        "style": "retro",
-        "bgColor": "#F4E6CC",
-        "scriptColor": "#E45A4A",
-        "mascot": {
-          "color": "#F2BB46",
-          "x": 0.52,
-          "y": 0.58,
-          "size": 0.12
-        },
-        "featureScreenshots": [
-          "/screenshots/lorescape/iphone-map.png",
-          "/screenshots/lorescape/iphone-home.png",
-          "/screenshots/lorescape/iphone-reader.png"
-        ]
+        "screenshot": "/screenshots/lorescape/iphone-{locale}-home.webp",
+        "bgColor": "linear-gradient(#1d4a9c, #5f90d8)",
+        "cutout": {
+          "src": "/photos/temple-cut.webp",
+          "x": -0.25,
+          "bottom": -1.68,
+          "width": 1.25
+        }
       }
     ]
   },

@@ -85,7 +85,26 @@ export type Slide = {
   // ---- Style selector + retro rubberhose extras ----
   // "retro" switches to the rubberhose mascot treatment: cream inked phone
   // bezel, Cooper-style headline, paper grain, ink doodles, and a mascot.
-  style?: "hand-drawn" | "retro";
+  style?: "hand-drawn" | "retro" | "travel";
+
+  // ---- "travel" style extras ----
+  photo?: string;             // full-bleed background photo
+  shade?: string;             // CSS background painted over the photo / cutout
+  // Cut-out landmark behind the device. Fractions of canvas width / height.
+  cutout?: { src: string; x: number; bottom: number; width: number; filter?: string };
+  statusDark?: boolean;       // dark status-bar glyphs (light app screens)
+  // Loose photos. x / y / size are fractions of canvas width; may cross screens.
+  cards?: {
+    src: string;
+    x: number;
+    y: number;
+    size: number;
+    height?: number;          // defaults to size (square)
+    rotation?: number;
+    checked?: boolean;
+    dim?: boolean;
+    zIndex?: number;
+  }[];
   mascot?: {
     color?: string;           // body fill (mustard / peach / pink / terracotta)
     x?: number;               // 0..1 of canvas width (mascot box left)

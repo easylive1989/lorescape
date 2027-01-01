@@ -155,7 +155,13 @@ jobs:
       # Xcode 26 doesn't have the iOS SDK preinstalled, so a device archive
       # fails with "iOS 26.0 is not installed". Fetch it before building.
       - name: Download iOS platform
-        run: xcodebuild -downloadPlatform iOS
+        # runner 偶爾會連不上 simulator 服務（exit 70），重試即可
+        run: |
+          for i in 1 2 3; do
+            xcodebuild -downloadPlatform iOS && exit 0
+            sleep 20
+          done
+          exit 1
 
       - name: Install Flutter
         uses: subosito/flutter-action@v2
