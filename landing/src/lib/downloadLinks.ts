@@ -20,7 +20,6 @@ export type DownloadLocation =
   | "hero"
   | "final_cta"
   | "footer"
-  | "story"
   | "place";
 
 export const APP_STORE_URL =

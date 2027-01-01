@@ -589,30 +589,16 @@
     text-underline-offset: 4px;
   }
 
-  /* ---- 地方與每日故事頁 ---- */
+  /* ---- 景點頁 ---- */
   .story-page {
     max-width: 720px;
     margin: 0 auto;
     padding: 128px var(--gut) 96px;
   }
-  .story-figure {
-    margin-bottom: 36px;
-  }
-  .story-cover {
-    width: 100%;
-    aspect-ratio: 3 / 2;
-    object-fit: cover;
-    border-radius: 28px;
-  }
-  .story-cover-credit,
   .story-meta {
     font-size: 15px;
     line-height: 1.6;
     color: var(--ink-2);
-  }
-  .story-cover-credit {
-    margin-top: 10px;
-    font-size: 13px;
   }
   .story-eyebrow {
     font-size: 15px;

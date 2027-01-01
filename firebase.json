@@ -12,6 +12,16 @@
           "source": "/",
           "destination": "/zh",
           "type": 301
+        },
+        {
+          "source": "/zh/story/**",
+          "destination": "/zh",
+          "type": 301
+        },
+        {
+          "source": "/en/story/**",
+          "destination": "/en",
+          "type": 301
         }
       ],
       "headers": [

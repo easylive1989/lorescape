@@ -2,10 +2,6 @@ name: Deploy Landing
 
 # 官網是靜態網站，和 App、後端分開部署。master 上的官網檔案有改才會跑，
 # 沒有定時重建。
-#
-# 每日故事的分享頁（/[locale]/story/[date]）在 build 時從 Supabase 產生，
-# 新故事發布後 repo 沒有改動，要手動觸發（workflow_dispatch）才看得到；
-# scripts/manual_daily_story.py 發布時會自己觸發。
 on:
   workflow_dispatch:
   push:
@@ -49,9 +45,6 @@ jobs:
 
       - name: Build landing
         working-directory: landing
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: npm run build
 
       - name: Deploy to Firebase Hosting (live)

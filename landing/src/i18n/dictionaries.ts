@@ -62,12 +62,6 @@ export interface Dict {
     ogTitle: string;
     ogDescription: string;
   };
-  story: {
-    eyebrow: string;
-    continueCta: string;
-    notFoundTitle: string;
-    notFoundBody: string;
-  };
 }
 
 const zh: Dict = {
@@ -231,12 +225,6 @@ const zh: Dict = {
     ogTitle: "Lorescape：下一次出門，從這裡開始記",
     ogDescription:
       "到一個地方，按一下、拍照，就記好了。照片和心得，回家再慢慢整理。",
-  },
-  story: {
-    eyebrow: "Lorescape 地方故事",
-    continueCta: "下載 Lorescape，走到哪都能聽一段，也把你的旅程記下來。",
-    notFoundTitle: "找不到這則故事",
-    notFoundBody: "這個網址沒有故事。下載 Lorescape，走到哪都能聽那裡的來歷。",
   },
 };
 
@@ -404,14 +392,6 @@ const en: Dict = {
     ogTitle: "Lorescape: next time you head out, start here",
     ogDescription:
       "Tap once when you get somewhere, take a photo, and it’s recorded. Sort the rest when you’re home.",
-  },
-  story: {
-    eyebrow: "Lorescape place stories",
-    continueCta:
-      "Get Lorescape to hear stories wherever you go, and keep a record of the trip.",
-    notFoundTitle: "We couldn’t find this story",
-    notFoundBody:
-      "There’s no story at this address. Get Lorescape and hear how the places you visit came to be.",
   },
 };
 
