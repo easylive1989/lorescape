@@ -58,7 +58,13 @@ jobs:
         with:
           xcode-version: "26.0"
       - name: Download iOS platform
-        run: xcodebuild -downloadPlatform iOS
+        # runner 偶爾會連不上 simulator 服務（exit 70），重試即可
+        run: |
+          for i in 1 2 3; do
+            xcodebuild -downloadPlatform iOS && exit 0
+            sleep 20
+          done
+          exit 1
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: "3.44.2"
