@@ -19,7 +19,7 @@ describe("storeUrlFor", () => {
   });
 
   it("adds a URL-encoded Play install referrer carrying the UTM source", () => {
-    const url = storeUrlFor("android", "story");
+    const url = storeUrlFor("android", "place");
     expect(url.startsWith(`${PLAY_STORE_URL}&referrer=`)).toBe(true);
 
     const referrer = new URL(url).searchParams.get("referrer");
@@ -28,6 +28,6 @@ describe("storeUrlFor", () => {
     expect(utm.get("utm_source")).toBe("lorescape.app");
     expect(utm.get("utm_medium")).toBe("web");
     expect(utm.get("utm_campaign")).toBe("landing");
-    expect(utm.get("utm_content")).toBe("story");
+    expect(utm.get("utm_content")).toBe("place");
   });
 });

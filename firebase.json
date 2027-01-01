@@ -12,18 +12,19 @@
           "source": "/",
           "destination": "/zh",
           "type": 301
+        },
+        {
+          "source": "/zh/story/**",
+          "destination": "/zh",
+          "type": 301
+        },
+        {
+          "source": "/en/story/**",
+          "destination": "/en",
+          "type": 301
         }
       ],
       "headers": [
-        {
-          "source": "/deploy-marker.txt",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-store"
-            }
-          ]
-        },
         {
           "source": "/.well-known/apple-app-site-association",
           "headers": [
