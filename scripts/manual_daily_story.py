@@ -230,8 +230,8 @@ def _trigger_landing_deploy() -> None:
     The `/story/<date>` share pages are statically generated at build time,
     so a freshly published story 404s on lorescape.app until the landing is
     redeployed. Fire the GitHub Actions "Deploy Landing" workflow via the gh
-    CLI. Non-fatal: the story is already published, so any failure here just
-    means the 3-hourly scheduled rebuild picks it up instead.
+    CLI. Non-fatal: the story is already published. Nothing rebuilds the
+    site on a schedule, so on failure trigger the workflow by hand.
     """
     try:
         subprocess.run(
@@ -249,7 +249,7 @@ def _trigger_landing_deploy() -> None:
     except subprocess.CalledProcessError as exc:
         print(
             f"Warning: landing deploy trigger failed ({exc.stderr.strip()}). "
-            "The 3-hourly schedule will rebuild it; or trigger manually."
+            "Trigger manually: gh workflow run deploy-landing.yml"
         )
 
 

@@ -74,7 +74,8 @@ Lorescape 是旅遊紀錄 App：旅途中記下地點、拍照，事後挑照片
   套件），backend 不再依賴這兩塊。
 - 依賴用 uv 管理；測試 `uv run pytest`。
 - 部署：GitHub Actions `deploy-backend.yml`（手動觸發）→ VPS docker compose。
-  其他 workflow：`ci.yml`、`deploy-app.yml`（App 上架）、`deploy-landing.yml`、
+  其他 workflow：`ci.yml`、`deploy-app.yml`（App 上架）、
+  `deploy-landing.yml`（master 上的 `landing/` 有改才自動部署，無排程）、
   `deploy-story.yml`（視覺小說，手動觸發）。`publisher/` 已不部署（見下）。
 
 ## Publisher（Python，社群發布）
